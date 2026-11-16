@@ -11,6 +11,7 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 - `styles.css`: shared responsive styles, including keyboard focus, skip links, readable text, and reduced-motion support.
 - `brand-refresh.css`: visual theme shared by the home page and all three dashboards.
 - `supabase-client.js`: creates the shared browser client. It does not grant database access by itself.
+- `supabase/setup_profiles.sql`: creates the protected profile table and the three allowed roles. New accounts stay pending until an administrator assigns a role.
 
 Open `index.html` in a browser to review the pages. They deliberately show empty states until real information exists.
 
@@ -22,9 +23,9 @@ Supabase's built-in email sender is intended for setup and testing. Its current 
 
 ## Next steps
 
-1. Configure and test email sign-in in the free Supabase project.
-2. Create the database tables and access rules before storing or showing records.
-3. Assign Citizen, Field worker, or Planner access securely.
+1. Run `supabase/setup_profiles.sql` in the Supabase SQL Editor.
+2. Build and test email sign-in, then assign each account a role.
+3. Create the database tables and access rules before storing or showing watershed records.
 4. Connect the observation form and map to real project data.
 5. Save the reviewed website changes to GitHub.
 6. Add satellite and other restricted data sources later, after arranging access.
