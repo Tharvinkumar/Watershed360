@@ -12,6 +12,8 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 - `brand-refresh.css`: visual theme shared by the home page and all three dashboards.
 - `supabase-client.js`: creates the shared browser client. It does not grant database access by itself.
 - `supabase/setup_profiles.sql`: creates the protected profile table and the three allowed roles. New accounts stay pending until an administrator assigns a role.
+- `login.html` and `login.js`: email-link sign-in; users are routed only after their assigned role is read from `profiles`.
+- `dashboard-auth.js`: checks the signed-in user's role before showing a role dashboard.
 
 Open `index.html` in a browser to review the pages. They deliberately show empty states until real information exists.
 

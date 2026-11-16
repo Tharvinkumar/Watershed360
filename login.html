@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f7f4" />
+  <meta name="description" content="Secure email sign-in for Watershed360." />
+  <title>Sign in | Watershed360</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="brand-refresh.css" />
+  <!-- Defer keeps library, project settings, and login code in this load order. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-client.js"></script>
+  <script defer src="login.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Watershed360 home">
+      <span class="brand-mark" aria-hidden="true">W</span>
+      <span>Watershed<span class="brand-accent">360</span></span>
+    </a>
+    <a class="back-link login-home-link" href="index.html">Back to home</a>
+  </header>
+  <main id="main" class="login-page page-width">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-symbol" aria-hidden="true">✦</div>
+      <p class="eyebrow">SECURE WATERSHED360 ACCESS</p>
+      <h1 id="login-title">Sign in with your email</h1>
+      <p class="login-description">Enter your email and we’ll send you a one-time sign-in link.</p>
+
+      <form id="email-login-form" class="login-form" method="post">
+        <label for="email-address">Email address</label>
+        <input id="email-address" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+        <button id="send-link-button" class="button button-primary" type="submit">Send sign-in link</button>
+      </form>
+
+      <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
+      <aside class="login-access-note">
+        <strong>Your dashboard is assigned by an administrator</strong>
+        <p>You can’t choose your own role. New accounts stay pending until an administrator assigns Citizen, Field worker, or Planner access.</p>
+      </aside>
+    </section>
+  </main>
+  <footer class="site-footer page-width"><span>Watershed360</span><span>Private access · Reviewed roles</span></footer>
+</body>
+</html>

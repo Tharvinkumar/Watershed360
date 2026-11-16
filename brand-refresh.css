@@ -213,6 +213,29 @@ body {
 .privacy-note { padding: 12px 15px; border: 1px solid #dce8e2; border-radius: 12px; background: rgb(255 255 255 / 70%); color: #5a706e; }
 .site-footer { margin-top: 4px; border-top-color: #d8e4df; color: #647779; }
 
+/* Keep protected dashboard content hidden while the role is being checked. */
+body.auth-checking #main { visibility: hidden; }
+.auth-signout[hidden] { display: none; }
+.auth-email { overflow: hidden; max-width: 240px; text-overflow: ellipsis; }
+.home-signin { margin-left: 6px; }
+.login-home-link { margin: 0 0 0 auto; }
+.login-page { display: grid; min-height: min(720px, calc(100vh - 160px)); place-items: center; padding-block: 42px; }
+.login-card { width: min(100%, 520px); padding: clamp(24px, 5vw, 42px); border: 1px solid #dce8e2; border-radius: 24px; background: #fff; box-shadow: var(--shadow-soft); }
+.login-symbol { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 21px; border-radius: 16px; background: #e4f3eb; color: #087364; font-size: 21px; }
+.login-card h1 { margin-bottom: 10px; color: #183c40; font-size: clamp(30px, 5vw, 40px); letter-spacing: -.8px; }
+.login-description { margin-bottom: 25px; color: #5a7070; }
+.login-form { display: grid; gap: 10px; }
+.login-form label { color: #36595b; font-size: 14px; font-weight: 700; }
+.login-form input { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid #cbdcd3; border-radius: 11px; background: #fbfdfc; color: #17343a; font: inherit; }
+.login-form input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.login-form .button { width: 100%; margin-top: 6px; }
+.login-message { min-height: 25px; margin: 14px 0; color: #48645f; font-size: 14px; }
+.login-message[data-state="success"], .login-message[data-state="pending"] { color: #176346; }
+.login-message[data-state="error"] { color: #a3322d; }
+.login-access-note { margin-top: 17px; padding: 15px; border: 1px solid #dbeae1; border-radius: 13px; background: #f3f9f5; }
+.login-access-note strong { color: #214d43; font-size: 14px; }
+.login-access-note p { margin: 5px 0 0; color: #617675; font-size: 13px; line-height: 1.55; }
+
 @media (max-width: 760px) {
   .landing-hero { grid-template-columns: 1fr; min-height: unset; }
   .hero-art { min-height: 190px; }
@@ -231,6 +254,8 @@ body {
   .page-heading { border-radius: 20px; }
   .panel-heading { align-items: flex-start; }
   .status-grid { gap: 11px; }
+  .login-home-link { margin: 0 0 0 auto; }
+  .login-card { border-radius: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

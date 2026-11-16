@@ -7,10 +7,11 @@
   <!-- Load Supabase first, then our shared project configuration. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="supabase-client.js"></script>
+  <script defer src="dashboard-auth.js"></script>
 </head>
-<body>
+<body class="auth-checking" data-required-role="field_worker">
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a class="current" aria-current="page" href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span>Sign-in not connected</span></header>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a class="current" aria-current="page" href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span><span data-account-label>Checking access…</span></span><button class="button button-outline auth-signout" type="button" data-sign-out hidden>Sign out</button></header>
   <main id="main" class="page-width dashboard-page field-dashboard">
     <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">FIELD WORKER</p><h1>Field workspace</h1><p class="lead">Prepare clear field observations with notes, photos, and a confirmed location.</p></div><button class="button button-primary" disabled title="Sign-in and database setup are required">＋ New observation</button></div>
     <section class="status-grid" aria-label="Field workspace status">

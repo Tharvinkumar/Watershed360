@@ -7,12 +7,13 @@
   <!-- Load Supabase first, then our shared project configuration. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="supabase-client.js"></script>
+  <script defer src="dashboard-auth.js"></script>
 </head>
-<body>
+<body class="auth-checking" data-required-role="citizen">
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a class="current" aria-current="page" href="citizen.html">Citizen</a><a href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span>Sign-in not connected</span></header>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a class="current" aria-current="page" href="citizen.html">Citizen</a><a href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span><span data-account-label>Checking access…</span></span><button class="button button-outline auth-signout" type="button" data-sign-out hidden>Sign out</button></header>
   <main id="main" class="page-width dashboard-page citizen-dashboard">
-    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">CITIZEN</p><h1>Watershed information</h1><p class="lead">A public-facing view of information approved for sharing by the planning team.</p></div><button class="button button-outline" disabled title="Sign-in is added after the page designs">Citizen sign-in</button></div>
+    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">CITIZEN</p><h1>Watershed information</h1><p class="lead">A public-facing view of information approved for sharing by the planning team.</p></div></div>
     <section class="panel project-browser" aria-labelledby="citizen-projects-title">
       <div class="panel-heading"><div><h2 id="citizen-projects-title">Find watershed projects</h2><p>Browse projects that planners have approved for the public.</p></div><span class="soft-badge">Public projects only</span></div>
       <div class="project-filters" aria-label="Project search and filters">
