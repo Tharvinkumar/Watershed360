@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Field worker watershed observation dashboard." />
+  <title>Field worker dashboard | Watershed360</title><link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="brand-refresh.css" />
+  <!-- Load Supabase first, then our shared project configuration. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-client.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a class="current" aria-current="page" href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span>Sign-in not connected</span></header>
+  <main id="main" class="page-width dashboard-page field-dashboard">
+    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">FIELD WORKER</p><h1>Field workspace</h1><p class="lead">Prepare clear field observations with notes, photos, and a confirmed location.</p></div><button class="button button-primary" disabled title="Sign-in and database setup are required">＋ New observation</button></div>
+    <section class="status-grid" aria-label="Field workspace status">
+      <article class="status-card"><span class="status-label">MY SUBMISSIONS</span><strong>Not connected</strong><p>Your submitted records will appear here.</p></article>
+      <article class="status-card"><span class="status-label">DRAFTS</span><strong>Not connected</strong><p>Save incomplete field notes after sign-in is ready.</p></article>
+      <article class="status-card"><span class="status-label">ACCOUNT ACCESS</span><strong>Role approval required</strong><p>An administrator assigns field worker access.</p></article>
+    </section>
+    <section class="dashboard-columns field-columns">
+      <article class="panel form-panel" aria-labelledby="observation-title"><div class="panel-heading"><div><h2 id="observation-title">New field observation</h2><p>This form design will save only after Supabase is connected.</p></div><span class="soft-badge">Unavailable</span></div>
+        <form class="observation-form">
+          <label>Activity type<select disabled><option>Select an activity</option></select></label>
+          <label>Village or landmark<input type="text" disabled placeholder="Enter the village or nearby landmark" /></label>
+          <fieldset class="location-options" disabled><legend>How will you confirm the location?</legend><label><input type="radio" name="location-source" /> GPS from the photo, when available</label><label><input type="radio" name="location-source" /> Device location while at the site</label><label><input type="radio" name="location-source" /> Place a confirmed map pin</label></fieldset>
+          <label>Field notes<textarea rows="4" disabled placeholder="Describe what you observed"></textarea></label>
+          <label>Photo<input type="file" accept="image/*" disabled /></label>
+          <div class="form-help">Use photo GPS when available. If GPS is missing, add a confirmed map pin or arrange field follow-up. A photo must not be used to guess an exact location.</div>
+          <button class="button button-primary" type="button" disabled>Submit observation</button>
+        </form>
+      </article>
+      <article class="panel" aria-labelledby="submission-status-title"><div class="panel-heading"><div><h2 id="submission-status-title">Submission status</h2><p>Review progress for your own records.</p></div></div><div class="empty-state" role="status"><strong>No submissions loaded</strong><p>Your own records will appear here after account access is enabled.</p></div></article>
+    </section>
+    <p class="privacy-note">Location source and accuracy will be recorded with each real submission.</p>
+  </main>
+  <footer class="site-footer page-width"><span>Watershed360</span><span>Field contribution page</span></footer>
+</body>
+</html>

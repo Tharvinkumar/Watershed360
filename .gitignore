@@ -1,0 +1,13 @@
+# Local settings can contain connection details and should stay on this computer.
+.env
+.env.*
+!.env.example
+
+# Common frontend build output and installed packages.
+node_modules/
+dist/
+
+# Local editor and operating-system files.
+.DS_Store
+Thumbs.db
+.vscode/

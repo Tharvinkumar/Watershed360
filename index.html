@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f7f4" />
+  <meta name="description" content="Watershed360 planning and monitoring website." />
+  <title>Watershed360 | Dashboard pages</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="brand-refresh.css" />
+  <!-- Load Supabase first, then our shared project configuration. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-client.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Watershed360 home"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a>
+    <span class="setup-badge"><span class="status-dot"></span> Design preview</span>
+  </header>
+  <main id="main" class="landing page-width">
+    <section class="landing-hero" aria-labelledby="home-title">
+      <div class="hero-copy">
+        <p class="eyebrow">WATERSHED PLANNING AND MONITORING</p>
+        <h1 id="home-title">Plan together. Protect every watershed.</h1>
+        <p class="lead">A shared place for communities, field teams, and planners to understand local needs and turn reliable evidence into better watershed decisions.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-art-card">
+          <span class="hero-art-label"><span></span> WATERSHED360 WORKSPACE</span>
+          <strong>From field evidence to shared plans</strong>
+          <p>Bring observations, review, and public information into one clear workflow.</p>
+          <div class="hero-pill-row"><span>Community</span><span>Field work</span><span>Planning</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="workspace-intro" aria-labelledby="workspace-title">
+      <div><p class="eyebrow">CHOOSE YOUR WORKSPACE</p><h2 id="workspace-title">Three views, designed for different work</h2></div>
+      <p>Each role gets a focused dashboard, with information shared only after review.</p>
+    </section>
+    <section class="role-grid" aria-label="Choose a dashboard design">
+      <a class="role-card citizen-card" href="citizen.html">
+        <span class="role-icon" aria-hidden="true">◉</span><span class="role-kicker">PUBLIC INFORMATION</span><h2>Citizen dashboard</h2>
+        <p>A clear view of published watershed plans, approved projects, and verified results.</p><span class="role-link">View citizen page <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="role-card field-card" href="field-worker.html">
+        <span class="role-icon" aria-hidden="true">⌖</span><span class="role-kicker">FIELD CONTRIBUTION</span><h2>Field worker dashboard</h2>
+        <p>A simple place to prepare observations with notes, photos, and confirmed locations.</p><span class="role-link">View field worker page <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="role-card planner-card" href="planner.html">
+        <span class="role-icon" aria-hidden="true">▤</span><span class="role-kicker">PLANNING AND REVIEW</span><h2>Planner dashboard</h2>
+        <p>A workspace for reviewing submissions, managing map layers, and preparing plans.</p><span class="role-link">View planner page <span aria-hidden="true">→</span></span>
+      </a>
+    </section>
+    <aside class="note-card"><strong>How sign-in will work</strong><p>People use their own email address. Supabase will verify sign-in and the website administrator will assign Citizen, Field worker, or Planner access. A person cannot choose their own role.</p></aside>
+  </main>
+  <footer class="site-footer page-width"><span>Watershed360</span><span>Thoughtful planning · Trusted watershed information</span></footer>
+</body>
+</html>

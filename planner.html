@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Planner watershed review and planning dashboard." />
+  <title>Planner dashboard | Watershed360</title><link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="brand-refresh.css" />
+  <!-- Load Supabase first, then our shared project configuration. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-client.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a href="field-worker.html">Field worker</a><a class="current" aria-current="page" href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span>Sign-in not connected</span></header>
+  <main id="main" class="page-width dashboard-page planner-dashboard">
+    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">PLANNER</p><h1>Planning workspace</h1><p class="lead">Review field evidence, manage verified map layers, and prepare plans for approval.</p></div><button class="button button-primary" disabled title="Planner access and database setup are required">＋ New plan</button></div>
+    <section class="status-grid" aria-label="Planner workspace status">
+      <article class="status-card"><span class="status-label">REVIEW QUEUE</span><strong>Not connected</strong><p>Submitted field records will appear after setup.</p></article>
+      <article class="status-card"><span class="status-label">PLANNING AREA</span><strong>Not configured</strong><p>Add a verified watershed boundary.</p></article>
+      <article class="status-card"><span class="status-label">PROJECTS AND PLANS</span><strong>Not connected</strong><p>Create, review, and track approved work here.</p></article>
+    </section>
+    <section class="panel project-management" aria-labelledby="planner-project-title"><div class="panel-heading"><div><h2 id="planner-project-title">Project planning</h2><p>Record proposed work, location, constraints, progress, and verified outcomes.</p></div><button class="button button-primary" disabled title="Planner sign-in and database setup are required">＋ Create project</button></div><div class="project-fields" aria-label="Project information to be recorded"><span>Project type</span><span>Planning area</span><span>Local constraints</span><span>Budget and access</span><span>Progress status</span><span>Verified outcome</span></div><div class="empty-state compact-empty" role="status"><strong>No projects have been added</strong><p>Projects will appear here after planners enter real information.</p></div></section>
+    <section class="dashboard-columns planner-columns">
+      <article class="panel map-placeholder" aria-labelledby="planner-map-title"><div class="panel-heading"><div><h2 id="planner-map-title">Planner map and layers</h2><p>Source dates, coverage, and limitations will be shown for each layer.</p></div><button class="button button-outline" disabled>Add map layer</button></div><div class="map-empty" role="status"><span class="empty-icon" aria-hidden="true">⌖</span><strong>No planning boundary or layers</strong><p>Verified project data will be displayed here after setup.</p></div></article>
+      <article class="panel" aria-labelledby="review-queue-title"><div class="panel-heading"><div><h2 id="review-queue-title">Field review queue</h2><p>Review evidence before using it in a plan.</p></div></div><div class="empty-state" role="status"><strong>No records loaded</strong><p>Field submissions will appear here after database setup.</p></div></article>
+    </section>
+    <section class="panel plan-status-panel"><div class="panel-heading"><div><h2>Plans and approvals</h2><p>Only approved plans can be published for citizens.</p></div></div><div class="empty-state compact-empty" role="status"><strong>No plans have been added</strong><p>Plans will appear here after planners add real project information.</p></div></section>
+    <p class="privacy-note">Every recommendation must include its evidence, known limitations, and planner review status.</p>
+  </main>
+  <footer class="site-footer page-width"><span>Watershed360</span><span>Planning and review page</span></footer>
+</body>
+</html>
