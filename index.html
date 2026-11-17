@@ -11,6 +11,7 @@
   <!-- Load Supabase first, then our shared project configuration. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="supabase-client.js"></script>
+  <script defer src="index-auth.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -44,16 +45,16 @@
         <span class="role-icon" aria-hidden="true">◉</span><span class="role-kicker">PUBLIC INFORMATION</span><h2>Citizen dashboard</h2>
         <p>A clear view of published watershed plans, approved projects, and verified results.</p><span class="role-link">View citizen page <span aria-hidden="true">→</span></span>
       </a>
-      <a class="role-card field-card" href="field-worker.html">
+      <a class="role-card field-card" href="login.html?role=field_worker">
         <span class="role-icon" aria-hidden="true">⌖</span><span class="role-kicker">FIELD CONTRIBUTION</span><h2>Field worker dashboard</h2>
         <p>A simple place to prepare observations with notes, photos, and confirmed locations.</p><span class="role-link">View field worker page <span aria-hidden="true">→</span></span>
       </a>
-      <a class="role-card planner-card" href="planner.html">
+      <a class="role-card planner-card" href="login.html?role=planner">
         <span class="role-icon" aria-hidden="true">▤</span><span class="role-kicker">PLANNING AND REVIEW</span><h2>Planner dashboard</h2>
         <p>A workspace for reviewing submissions, managing map layers, and preparing plans.</p><span class="role-link">View planner page <span aria-hidden="true">→</span></span>
       </a>
     </section>
-    <aside class="note-card"><strong>How sign-in will work</strong><p>People use their own email address. Supabase will verify sign-in and the website administrator will assign Citizen, Field worker, or Planner access. A person cannot choose their own role.</p></aside>
+    <aside class="note-card"><strong>How access works</strong><p>Citizen plans are public. Field workers and Planners sign in with approved email accounts, and Supabase checks each account’s administrator-assigned role before opening a staff dashboard.</p></aside>
   </main>
   <footer class="site-footer page-width"><span>Watershed360</span><span>Thoughtful planning · Trusted watershed information</span></footer>
 </body>

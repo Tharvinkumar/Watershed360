@@ -4,14 +4,10 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Citizen watershed information dashboard." />
   <title>Citizen dashboard | Watershed360</title><link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="brand-refresh.css" />
-  <!-- Load Supabase first, then our shared project configuration. -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="supabase-client.js"></script>
-  <script defer src="dashboard-auth.js"></script>
 </head>
-<body class="auth-checking" data-required-role="citizen">
+<body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a class="current" aria-current="page" href="citizen.html">Citizen</a><a href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span><span data-account-label>Checking access…</span></span><button class="button button-outline auth-signout" type="button" data-sign-out hidden>Sign out</button></header>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a class="current" aria-current="page" href="citizen.html">Citizen</a><a href="login.html?role=field_worker">Field worker sign in</a><a href="login.html?role=planner">Planner sign in</a></nav><span class="setup-badge"><span class="status-dot"></span><span>Public information</span></span></header>
   <main id="main" class="page-width dashboard-page citizen-dashboard">
     <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">CITIZEN</p><h1>Watershed information</h1><p class="lead">A public-facing view of information approved for sharing by the planning team.</p></div></div>
     <section class="panel project-browser" aria-labelledby="citizen-projects-title">

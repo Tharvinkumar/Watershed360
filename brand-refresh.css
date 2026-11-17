@@ -229,6 +229,18 @@ body.auth-checking #main { visibility: hidden; }
 .login-form input { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid #cbdcd3; border-radius: 11px; background: #fbfdfc; color: #17343a; font: inherit; }
 .login-form input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .login-form .button { width: 100%; margin-top: 6px; }
+.login-form[hidden], #password-group[hidden], #code-group[hidden], #password-update-form[hidden], .role-choices[hidden] { display: none; }
+main[hidden] { display: none; }
+.role-choices { display: grid; gap: 9px; margin: 0 0 8px; padding: 0; border: 0; }
+.role-choices legend { margin-bottom: 4px; color: #36595b; font-size: 14px; font-weight: 700; }
+.role-choice { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #d1dfd8; border-radius: 11px; background: #fbfdfc; color: #17343a; cursor: pointer; }
+.role-choice:has(input:checked) { border-color: #12816d; background: #f0f8f3; box-shadow: 0 0 0 1px #12816d; }
+.role-choice input { width: 18px; min-height: 18px; margin: 2px 0 0; accent-color: #087364; }
+.role-choice span { display: grid; gap: 2px; font-weight: 700; }
+.role-choice small { color: #617675; font-size: 12px; font-weight: 400; }
+.role-choices:disabled { opacity: .65; }
+.text-button { justify-self: start; padding: 5px 0; border: 0; background: transparent; color: #087364; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.text-button:disabled { cursor: wait; opacity: .65; }
 .login-message { min-height: 25px; margin: 14px 0; color: #48645f; font-size: 14px; }
 .login-message[data-state="success"], .login-message[data-state="pending"] { color: #176346; }
 .login-message[data-state="error"] { color: #a3322d; }

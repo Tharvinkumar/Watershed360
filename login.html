@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f4f7f4" />
-  <meta name="description" content="Secure email sign-in for Watershed360." />
+  <meta name="description" content="Secure role-based sign-in for Watershed360." />
   <title>Sign in | Watershed360</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="brand-refresh.css" />
-  <!-- Defer keeps library, project settings, and login code in this load order. -->
+  <!-- Load Supabase first so the shared client and this page's code can use it. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="supabase-client.js"></script>
   <script defer src="login.js"></script>
@@ -26,19 +26,40 @@
     <section class="login-card" aria-labelledby="login-title">
       <div class="login-symbol" aria-hidden="true">✦</div>
       <p class="eyebrow">SECURE WATERSHED360 ACCESS</p>
-      <h1 id="login-title">Sign in with your email</h1>
-      <p class="login-description">Enter your email and we’ll send you a one-time sign-in link.</p>
+      <h1 id="login-title">Sign in to your dashboard</h1>
+      <p id="login-description" class="login-description">Choose your account type to continue.</p>
 
-      <form id="email-login-form" class="login-form" method="post">
+      <form id="login-form" class="login-form" method="post">
+        <fieldset class="role-choices" id="role-choices">
+          <legend>What kind of account do you have?</legend>
+          <label class="role-choice"><input type="radio" name="access-role" value="field_worker" checked /> <span>Field worker<small>Use your approved email and password</small></span></label>
+          <label class="role-choice"><input type="radio" name="access-role" value="planner" /> <span>Planner<small>Use your approved email and password</small></span></label>
+        </fieldset>
+
         <label for="email-address">Email address</label>
         <input id="email-address" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
-        <button id="send-link-button" class="button button-primary" type="submit">Send sign-in link</button>
+
+        <div id="password-group" hidden>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" />
+          <button id="forgot-password-button" class="text-button" type="button">Forgot password?</button>
+        </div>
+
+        <button id="submit-button" class="button button-primary" type="submit">Send sign-in link</button>
+      </form>
+
+      <form id="password-update-form" class="login-form" hidden>
+        <label for="new-password">Choose a new password</label>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="8" required />
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required />
+        <button id="update-password-button" class="button button-primary" type="submit">Save new password</button>
       </form>
 
       <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
       <aside class="login-access-note">
-        <strong>Your dashboard is assigned by an administrator</strong>
-        <p>You can’t choose your own role. New accounts stay pending until an administrator assigns Citizen, Field worker, or Planner access.</p>
+        <strong>Dashboard access is assigned by an administrator</strong>
+        <p>Sign-in choices do not grant a role. Supabase checks your assigned role after sign-in. Citizen information is public and does not require sign-in.</p>
       </aside>
     </section>
   </main>
