@@ -12,6 +12,7 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 - `brand-refresh.css`: visual theme shared by the home page and all three dashboards.
 - `supabase-client.js`: creates the shared browser client. It does not grant database access by itself.
 - `supabase/setup_profiles.sql`: creates the protected profile table and the allowed roles. Staff accounts stay pending until an administrator assigns a role.
+- `supabase/setup_watershed_data.sql`: creates the first PostGIS project and field-observation tables with role-based row security. Run it after `setup_profiles.sql`.
 - `login.html` and `login.js`: Field workers and Planners sign in with password. A recovery flow lets an existing staff account set or reset its password. Their assigned role is checked before a dashboard is opened.
 - `dashboard-auth.js`: checks the signed-in user's role before showing a role dashboard.
 
@@ -28,7 +29,7 @@ Supabase's built-in email sender is intended for setup and testing. Its current 
 1. Run `supabase/setup_profiles.sql` in the Supabase SQL Editor.
 2. Create or invite Field worker and Planner accounts in Supabase Auth, assign each account its role in `profiles`, and use **Forgot password?** on the website to email each staff member a secure password setup link.
 3. Citizen public information needs no Supabase role or email verification. Keep unpublished and private records protected in database policies when real records are added. Add Citizen email verification later only if the project needs authenticated Citizen features.
-4. Create the database tables and access rules before storing or showing watershed records.
+4. Run `supabase/setup_watershed_data.sql` in the Supabase SQL Editor to create the first PostGIS tables and row-level access rules.
 5. Connect the observation form and map to real project data.
 6. Save the reviewed website changes to GitHub.
 7. Configure a custom SMTP email provider later if authenticated Citizen features are needed.
