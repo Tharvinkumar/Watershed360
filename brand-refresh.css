@@ -247,6 +247,32 @@ main[hidden] { display: none; }
 .login-access-note { margin-top: 17px; padding: 15px; border: 1px solid #dbeae1; border-radius: 13px; background: #f3f9f5; }
 .login-access-note strong { color: #214d43; font-size: 14px; }
 .login-access-note p { margin: 5px 0 0; color: #617675; font-size: 13px; line-height: 1.55; }
+.project-entry-form[hidden] { display: none; }
+.project-entry-form { display: grid; gap: 14px; padding: 20px; border-bottom: 1px solid #e5ebe6; background: #fbfdfc; }
+.project-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.project-form-grid label { display: grid; gap: 6px; color: #36595b; font-size: 14px; font-weight: 700; }
+.project-form-grid input, .project-form-grid select, .project-form-grid textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbdcd3; border-radius: 10px; background: #fff; color: #17343a; font: inherit; font-weight: 400; }
+.project-form-grid textarea { resize: vertical; }
+.project-summary-label { grid-column: 1 / -1; }
+.project-form-actions, .planner-project-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.project-message { min-height: 0; margin: 0; padding-inline: 20px; color: #48645f; font-size: 14px; }
+.project-message:not(:empty) { padding-block: 12px; }
+.project-message[data-state="error"] { color: #a3322d; }
+.project-message[data-state="success"] { color: #176346; }
+.planner-project-list { display: grid; }
+.planner-project-card { display: grid; gap: 10px; padding: 19px 21px; border-bottom: 1px solid #e8efeb; }
+.planner-project-card:last-child { border-bottom: 0; }
+.planner-project-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.planner-project-heading h3 { margin: 0; color: #214449; font-size: 17px; }
+.project-stage { flex: none; padding: 4px 9px; border-radius: 999px; background: #f1f6f3; color: #49675d; font-size: 12px; font-weight: 700; }
+.planner-project-summary, .planner-project-meta { margin: 0; color: #5b7170; font-size: 14px; }
+.planner-project-actions { margin-top: 2px; }
+.planner-project-actions .button { min-height: 38px; padding: 7px 11px; font-size: 13px; }
+@media (max-width: 650px) {
+  .project-form-grid { grid-template-columns: 1fr; }
+  .project-summary-label { grid-column: auto; }
+  .planner-project-heading { flex-direction: column; }
+}
 
 @media (max-width: 760px) {
   .landing-hero { grid-template-columns: 1fr; min-height: unset; }
@@ -272,4 +298,35 @@ main[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .role-card, .button { transition: none; }
+}
+
+/* Field submissions and planner review cards keep real evidence readable. */
+.location-control { display: grid; justify-items: start; gap: 8px; }
+.location-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.location-control > label { display: grid; width: 100%; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.location-control input[type="datetime-local"] { width: 100%; min-height: 44px; padding: 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.location-map { width: 100%; height: 320px; border: 1px solid var(--line); border-radius: 9px; background: #edf1ee; overflow: hidden; }
+.location-map[hidden] { display: none; }
+.address-result { margin: 0; color: var(--ink); font-size: 14px; }
+.address-lookup { display: grid; justify-items: start; gap: 8px; width: 100%; }
+.address-lookup .form-help { margin: 0; }
+.geocoder-attribution { color: var(--muted, #536d65); font-size: 12px; }
+.map-external-link[hidden] { display: none; }
+.map-external-link { font-size: 14px; font-weight: 650; }
+.field-help { color: #52665b; font-size: 13px; font-weight: 400; }
+.field-observation-list { display: grid; gap: 12px; padding: 16px; }
+.field-observation-card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.field-observation-card h3 { margin: 0; color: var(--ink); font-size: 17px; text-transform: capitalize; }
+.field-observation-card p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.field-observation-meta { font-size: 13px; }
+.field-review-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.field-evidence-photo { display: block; width: 100%; max-height: 340px; object-fit: contain; border-radius: 7px; background: #edf1ee; }
+.review-note-label { display: grid; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 650; }
+.review-note-label textarea { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.field-error { margin: 0; padding: 14px; color: #8b2727; background: #fff1ef; }
+.project-message[data-state="error"] { color: #8b2727; }
+.project-message[data-state="success"] { color: #176147; }
+@media (max-width: 600px) {
+  .field-observation-list { padding: 12px; }
+  .field-review-heading { align-items: flex-start; flex-direction: column; }
 }

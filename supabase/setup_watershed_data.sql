@@ -41,6 +41,10 @@ create table if not exists public.watershed_projects (
   project_type text not null default '',
   status text not null default 'planning'
     check (status in ('planning', 'active', 'completed', 'paused')),
+  -- Approval and publication are separate so drafts cannot appear publicly by accident.
+  approved_for_public boolean not null default false,
+  approved_by uuid references auth.users (id) on delete set null,
+  approved_at timestamptz,
   is_published boolean not null default false,
   -- Optional project boundary as a GeoJSON-friendly multipolygon.
   boundary extensions.geometry(MultiPolygon, 4326),
@@ -48,13 +52,49 @@ create table if not exists public.watershed_projects (
     references auth.users (id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  published_at timestamptz
+  published_at timestamptz,
+  constraint watershed_project_approval_audit_required
+    check (not approved_for_public or (approved_by is not null and approved_at is not null)),
+  constraint watershed_project_publication_requires_approval
+    check (not is_published or approved_for_public)
 );
 
 create index if not exists watershed_projects_boundary_gist
   on public.watershed_projects using gist (boundary);
 create index if not exists watershed_projects_published_status_idx
   on public.watershed_projects (is_published, status);
+
+-- Also upgrade projects tables created from an earlier version of this script.
+alter table public.watershed_projects
+  add column if not exists approved_for_public boolean not null default false;
+alter table public.watershed_projects
+  add column if not exists approved_by uuid references auth.users (id) on delete set null;
+alter table public.watershed_projects
+  add column if not exists approved_at timestamptz;
+
+-- Enforce the approval sequence even if a client skips the Planner UI.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'watershed_project_approval_audit_required'
+      and conrelid = 'public.watershed_projects'::regclass
+  ) then
+    alter table public.watershed_projects
+      add constraint watershed_project_approval_audit_required
+      check (not approved_for_public or (approved_by is not null and approved_at is not null));
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'watershed_project_publication_requires_approval'
+      and conrelid = 'public.watershed_projects'::regclass
+  ) then
+    alter table public.watershed_projects
+      add constraint watershed_project_publication_requires_approval
+      check (not is_published or approved_for_public);
+  end if;
+end;
+$$;
 
 alter table public.watershed_projects enable row level security;
 revoke all on table public.watershed_projects from anon, authenticated;
@@ -68,7 +108,7 @@ create policy "Anyone can read published watershed projects"
   on public.watershed_projects
   for select
   to anon, authenticated
-  using (is_published = true);
+  using (is_published = true and approved_for_public = true);
 
 -- Planners can create drafts, edit projects, publish them, or remove them.
 drop policy if exists "Planners can manage watershed projects"
@@ -89,6 +129,7 @@ create table if not exists public.field_observations (
     references auth.users (id) on delete restrict,
   observation_type text not null default 'general',
   notes text not null default '',
+  landmark text not null default '',
   -- Optional observation point. Do not store a location unless the worker confirms it.
   location extensions.geometry(Point, 4326),
   photo_path text,

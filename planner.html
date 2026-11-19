@@ -8,21 +8,39 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="supabase-client.js"></script>
   <script defer src="dashboard-auth.js"></script>
+  <script defer src="planner-projects.js"></script>
+  <script defer src="planner-observations.js"></script>
 </head>
 <body class="auth-checking" data-required-role="planner">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a href="field-worker.html">Field worker</a><a class="current" aria-current="page" href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span><span data-account-label>Checking access…</span></span><button class="button button-outline auth-signout" type="button" data-sign-out hidden>Sign out</button></header>
   <main id="main" class="page-width dashboard-page planner-dashboard">
-    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">PLANNER</p><h1>Planning workspace</h1><p class="lead">Review field evidence, manage verified map layers, and prepare plans for approval.</p></div><button class="button button-primary" disabled title="Planner access and database setup are required">＋ New plan</button></div>
+    <div class="page-heading"><div><a class="back-link" href="index.html">← All dashboard designs</a><p class="eyebrow">PLANNER</p><h1>Planning workspace</h1><p class="lead">Review field evidence, manage verified map layers, and prepare plans for approval.</p></div><button class="button button-primary" type="button" data-open-project-form>＋ New plan</button></div>
     <section class="status-grid" aria-label="Planner workspace status">
-      <article class="status-card"><span class="status-label">REVIEW QUEUE</span><strong>Not connected</strong><p>Submitted field records will appear after setup.</p></article>
+      <article class="status-card"><span class="status-label">REVIEW QUEUE</span><strong id="review-count">Loading…</strong><p>Field reports awaiting Planner review.</p></article>
       <article class="status-card"><span class="status-label">PLANNING AREA</span><strong>Not configured</strong><p>Add a verified watershed boundary.</p></article>
-      <article class="status-card"><span class="status-label">PROJECTS AND PLANS</span><strong>Not connected</strong><p>Create, review, and track approved work here.</p></article>
+      <article class="status-card"><span class="status-label">PROJECTS AND PLANS</span><strong id="project-count">Loading…</strong><p id="project-count-detail">Connecting to Supabase.</p></article>
     </section>
-    <section class="panel project-management" aria-labelledby="planner-project-title"><div class="panel-heading"><div><h2 id="planner-project-title">Project planning</h2><p>Record proposed work, location, constraints, progress, and verified outcomes.</p></div><button class="button button-primary" disabled title="Planner sign-in and database setup are required">＋ Create project</button></div><div class="project-fields" aria-label="Project information to be recorded"><span>Project type</span><span>Planning area</span><span>Local constraints</span><span>Budget and access</span><span>Progress status</span><span>Verified outcome</span></div><div class="empty-state compact-empty" role="status"><strong>No projects have been added</strong><p>Projects will appear here after planners enter real information.</p></div></section>
+    <section class="panel project-management" aria-labelledby="planner-project-title">
+      <div class="panel-heading"><div><h2 id="planner-project-title">Project planning</h2><p>Create a draft, review it, then approve and publish it for citizens.</p></div><button id="toggle-project-form" class="button button-primary" type="button" aria-expanded="false" aria-controls="project-form">＋ Create project</button></div>
+      <form id="project-form" class="project-entry-form" hidden>
+        <div class="project-form-grid">
+          <label for="project-name">Project name <span aria-hidden="true">*</span><input id="project-name" name="name" required maxlength="160" placeholder="Enter the real project name" /></label>
+          <label for="project-watershed">Watershed name<input id="project-watershed" name="watershed_name" maxlength="160" placeholder="Watershed or basin" /></label>
+          <label for="project-region">Region or village<input id="project-region" name="region" maxlength="160" placeholder="Region, village, or planning area" /></label>
+          <label for="project-type">Project type<input id="project-type" name="project_type" maxlength="100" placeholder="For example: erosion control" /></label>
+          <label class="project-summary-label" for="project-summary">Public summary<textarea id="project-summary" name="summary" rows="4" maxlength="3000" placeholder="Briefly describe the proposed watershed work."></textarea></label>
+          <label for="project-status">Progress status<select id="project-status" name="status"><option value="planning">Planning</option><option value="active">Active</option><option value="completed">Completed</option><option value="paused">Paused</option></select></label>
+        </div>
+        <p class="form-help">New projects are saved as private drafts. Approval and publishing happen separately.</p>
+        <div class="project-form-actions"><button id="save-project-button" class="button button-primary" type="submit">Save draft</button><button id="cancel-project-button" class="button button-outline" type="button">Cancel</button></div>
+      </form>
+      <p id="project-message" class="project-message" role="status" aria-live="polite"></p>
+      <div id="project-list" class="planner-project-list" aria-live="polite"><div class="empty-state compact-empty"><strong>Loading projects…</strong><p>Connecting to your Supabase projects table.</p></div></div>
+    </section>
     <section class="dashboard-columns planner-columns">
       <article class="panel map-placeholder" aria-labelledby="planner-map-title"><div class="panel-heading"><div><h2 id="planner-map-title">Planner map and layers</h2><p>Source dates, coverage, and limitations will be shown for each layer.</p></div><button class="button button-outline" disabled>Add map layer</button></div><div class="map-empty" role="status"><span class="empty-icon" aria-hidden="true">⌖</span><strong>No planning boundary or layers</strong><p>Verified project data will be displayed here after setup.</p></div></article>
-      <article class="panel" aria-labelledby="review-queue-title"><div class="panel-heading"><div><h2 id="review-queue-title">Field review queue</h2><p>Review evidence before using it in a plan.</p></div></div><div class="empty-state" role="status"><strong>No records loaded</strong><p>Field submissions will appear here after database setup.</p></div></article>
+      <article class="panel" aria-labelledby="review-queue-title"><div class="panel-heading"><div><h2 id="review-queue-title">Field review queue</h2><p>Review the real photo, GPS point, and field notes before using evidence in a plan.</p></div><button id="refresh-review-queue" class="button button-outline" type="button">Refresh</button></div><div id="field-review-queue" class="field-observation-list" aria-live="polite"><div class="empty-state"><strong>Loading field submissions…</strong></div></div></article>
     </section>
     <section class="panel plan-status-panel"><div class="panel-heading"><div><h2>Plans and approvals</h2><p>Only approved plans can be published for citizens.</p></div></div><div class="empty-state compact-empty" role="status"><strong>No plans have been added</strong><p>Plans will appear here after planners add real project information.</p></div></section>
     <p class="privacy-note">Every recommendation must include its evidence, known limitations, and planner review status.</p>

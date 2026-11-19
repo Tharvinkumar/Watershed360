@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+map-config.js
 
 # Common frontend build output and installed packages.
 node_modules/
