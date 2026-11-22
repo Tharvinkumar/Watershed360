@@ -54,12 +54,7 @@ async function renderReviewRecord(record, userId) {
   card.append(reviewElement("p", `${new Date(record.observed_at).toLocaleString()} · ${locationSource} · ${accuracy}`, "field-observation-meta"));
 
   if (Number.isFinite(record.latitude) && Number.isFinite(record.longitude)) {
-    const mapLink = document.createElement("a");
-    mapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(record.latitude)}&mlon=${encodeURIComponent(record.longitude)}#map=16/${encodeURIComponent(record.latitude)}/${encodeURIComponent(record.longitude)}`;
-    mapLink.target = "_blank";
-    mapLink.rel = "noopener noreferrer";
-    mapLink.textContent = `Open GPS point (${record.latitude.toFixed(5)}, ${record.longitude.toFixed(5)})`;
-    card.append(mapLink);
+    card.append(reviewElement("p", `GPS point: ${record.latitude.toFixed(5)}, ${record.longitude.toFixed(5)}`, "field-observation-meta"));
   }
 
   // Signed links expire and are issued only after Storage RLS allows this Planner.
@@ -113,6 +108,8 @@ async function loadReviewQueue() {
   }
 
   const records = data || [];
+  window.watershedPlannerRecords = records;
+  window.dispatchEvent(new CustomEvent("watershed:planner-records", { detail: records }));
   reviewCount.textContent = String(records.filter((row) => row.status === "submitted" || row.status === "under_review").length);
   reviewQueue.replaceChildren();
   if (!records.length) {

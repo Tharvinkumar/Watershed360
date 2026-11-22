@@ -1,29 +1,15 @@
 // Field submission page: read optional photo tags and keep the chosen site point explicit.
 const fieldClient = window.watershedSupabase;
 const observationForm = document.querySelector("#observation-form");
-const captureLocationButton = document.querySelector("#capture-location");
-const chooseMapLocationButton = document.querySelector("#choose-map-location");
 const photoInput = document.querySelector("#field-photo");
 const observedAtInput = document.querySelector("#observed-at");
 const submitObservationButton = document.querySelector("#submit-observation");
 const locationMessage = document.querySelector("#location-message");
-const addressResult = document.querySelector("#address-result");
-const lookupNearbyPlaceButton = document.querySelector("#lookup-nearby-place");
-const nearbyPlaceResult = document.querySelector("#nearby-place-result");
-const useNearbyPlaceButton = document.querySelector("#use-nearby-place");
-const landmarkInput = document.querySelector("#landmark");
+const locationResult = document.querySelector("#location-result");
 const fieldMessage = document.querySelector("#field-message");
 const gpsSummary = document.querySelector("#gps-summary");
 const myObservations = document.querySelector("#my-observations");
-const locationMapElement = document.querySelector("#location-map");
-const openMapLink = document.querySelector("#open-map-link");
 let selectedLocation = null;
-let locationMap = null;
-let locationMarker = null;
-let accuracyCircle = null;
-let placingMapPin = false;
-let suggestedPlaceAddress = "";
-let addressLookupRequestId = 0;
 
 function showFieldMessage(message, state = "info") {
   fieldMessage.textContent = message;
@@ -48,165 +34,32 @@ function getObservationTimestamp() {
   return value ? new Date(value).toISOString() : new Date().toISOString();
 }
 
-function initializeMap(center = [0, 0], zoom = 2) {
-  if (!window.L) {
-    locationMessage.textContent = "Leaflet did not load. Check your internet connection, then refresh the page.";
-    return false;
-  }
-  if (locationMap) return true;
-
-  const cartoKey = window.WATERSHED_CARTO_KEY?.trim();
-  if (!cartoKey || cartoKey === "PASTE_YOUR_CARTO_KEY_HERE") {
-    locationMessage.textContent = "GPS works, but the in-page map needs your CARTO key in the local map-config.js file.";
-    return false;
-  }
-
-  // Start with a neutral world view; no sample site or guessed location is marked.
-  locationMap = L.map(locationMapElement).setView(center, zoom);
-  const cartoTiles = `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${encodeURIComponent(cartoKey)}`;
-  const tileLayer = L.tileLayer(cartoTiles, {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, &copy; <a href="https://carto.com/attribution/">CARTO</a>',
-  });
-  // Explain provider authorization failures in the page instead of leaving a blank map.
-  tileLayer.on("tileerror", () => {
-    locationMessage.textContent = "GPS is ready, but CARTO blocked the map tiles (403). In your CARTO key settings, allow the exact host in this page address (for local work, localhost or 127.0.0.1; do not include :8000), then hard-refresh. If it still fails, check the tile request Referer in DevTools → Network → Headers.";
-  });
-  tileLayer.on("tileload", () => {
-    locationMessage.textContent = "Map loaded. Confirm the pin is at the photo or observation site.";
-  });
-  tileLayer.addTo(locationMap);
-  locationMap.on("click", (event) => {
-    if (!placingMapPin) return;
-    placingMapPin = false;
-    chooseMapLocationButton.textContent = "Choose photo location on map";
-    selectLocation({
-      latitude: event.latlng.lat,
-      longitude: event.latlng.lng,
-      accuracy: null,
-      source: "map_pin",
-    });
-    locationMessage.textContent = "Map point selected. Check that this is where the photo or observation was taken.";
-  });
-  return true;
-}
-
-function resetAddressSuggestion() {
-  // Invalidate an older network response whenever the selected location changes.
-  addressLookupRequestId += 1;
-  suggestedPlaceAddress = "";
-  nearbyPlaceResult.textContent = "";
-  useNearbyPlaceButton.hidden = true;
-  lookupNearbyPlaceButton.disabled = !selectedLocation;
-  lookupNearbyPlaceButton.textContent = "Find nearby street or place";
-}
-
-// Send coordinates only after the worker explicitly asks for an address suggestion.
-async function lookupNearbyPlace() {
-  if (!selectedLocation) return;
-  const requestId = ++addressLookupRequestId;
-  const locationAtRequest = { ...selectedLocation };
-  const apiKey = window.WATERSHED_GEOAPIFY_KEY?.trim();
-  if (!apiKey || apiKey === "PASTE_YOUR_GEOAPIFY_KEY_HERE") {
-    nearbyPlaceResult.textContent = "Address lookup is not configured yet. Add your Geoapify key to the local map-config.js file.";
-    return;
-  }
-
-  lookupNearbyPlaceButton.disabled = true;
-  lookupNearbyPlaceButton.textContent = "Looking up…";
-  nearbyPlaceResult.textContent = "Sending the selected coordinates to Geoapify for an address suggestion…";
-  useNearbyPlaceButton.hidden = true;
-  suggestedPlaceAddress = "";
-
-  try {
-    const { latitude, longitude } = locationAtRequest;
-    const query = new URLSearchParams({ lat: String(latitude), lon: String(longitude), lang: "en", apiKey });
-    const response = await fetch(`https://api.geoapify.com/v1/geocode/reverse?${query}`);
-    const data = await response.json();
-    // Ignore an old result if a newer GPS/photo/map location was selected while waiting.
-    if (requestId !== addressLookupRequestId) return;
-    if (!response.ok) throw new Error(data.message || data.error || `Request failed (${response.status})`);
-
-    // Geoapify returns reverse-geocoding results as GeoJSON features.
-    suggestedPlaceAddress = data.features?.[0]?.properties?.formatted || "";
-    if (!suggestedPlaceAddress) {
-      nearbyPlaceResult.textContent = "No nearby address was found. Enter the village or landmark yourself.";
-      return;
-    }
-
-    nearbyPlaceResult.textContent = `Address suggestion (check before use): ${suggestedPlaceAddress}`;
-    // Put the suggested address on the map pin using text content, not raw HTML.
-    if (locationMarker) locationMarker.bindPopup(element("span", suggestedPlaceAddress)).openPopup();
-    useNearbyPlaceButton.hidden = false;
-  } catch (error) {
-    if (requestId !== addressLookupRequestId) return;
-    nearbyPlaceResult.textContent = error.message?.includes("Failed to fetch")
-      ? "Address lookup could not reach Geoapify. Check your internet connection and API key website restrictions, then try again."
-      : `Address lookup failed: ${error.message || "please check the API key and try again."}`;
-  } finally {
-    if (requestId === addressLookupRequestId) {
-      lookupNearbyPlaceButton.disabled = !selectedLocation;
-      lookupNearbyPlaceButton.textContent = "Find nearby street or place";
-    }
-  }
-}
-
-function useNearbyPlace() {
-  if (!suggestedPlaceAddress) return;
-  landmarkInput.value = suggestedPlaceAddress;
-  landmarkInput.dispatchEvent(new Event("input", { bubbles: true }));
-  nearbyPlaceResult.textContent = `Added to the village or landmark field: ${suggestedPlaceAddress}`;
-  useNearbyPlaceButton.hidden = true;
-}
-
 function selectLocation(location) {
   selectedLocation = location;
-  resetAddressSuggestion();
-  locationMarker?.closePopup();
+  window.watershedFieldPoint = { ...location };
+  window.watershedAddressLookupPoint = { latitude: location.latitude, longitude: location.longitude, source: location.source, accuracy: location.accuracy };
+  window.dispatchEvent(new CustomEvent("watershed:address-point", { detail: window.watershedAddressLookupPoint }));
+  window.dispatchEvent(new CustomEvent("watershed:field-point", { detail: window.watershedFieldPoint }));
   selectedLocation.observedAt = getObservationTimestamp();
   const { latitude, longitude, accuracy, source } = selectedLocation;
-  const sourceLabel = source === "photo_exif" ? "GPS from photo" : source === "map_pin" ? "Manually selected map pin" : "Device GPS";
+  const sourceLabel = "GPS from photo";
   const accuracyText = accuracy == null ? "accuracy not provided" : `accuracy about ±${Math.round(accuracy)} m`;
-  addressResult.textContent = `${sourceLabel}: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (${accuracyText}).`;
-  gpsSummary.textContent = accuracy == null ? sourceLabel : `Captured · ±${Math.round(accuracy)} m`;
-  locationMapElement.hidden = false;
-  openMapLink.hidden = false;
-  openMapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(latitude)}&mlon=${encodeURIComponent(longitude)}#map=16/${encodeURIComponent(latitude)}/${encodeURIComponent(longitude)}`;
-
-  if (!initializeMap([latitude, longitude], 16)) return;
-  if (!locationMarker) locationMarker = L.marker([latitude, longitude]).addTo(locationMap);
-  else locationMarker.setLatLng([latitude, longitude]);
-
-  // A circle is shown only when the location source supplies an accuracy estimate.
-  if (accuracy != null) {
-    if (!accuracyCircle) {
-      accuracyCircle = L.circle([latitude, longitude], {
-        radius: Math.max(accuracy, 5), color: "#126d60", fillColor: "#2a9b7f", fillOpacity: 0.16, weight: 2,
-      }).addTo(locationMap);
-    } else {
-      accuracyCircle.setLatLng([latitude, longitude]).setRadius(Math.max(accuracy, 5));
-    }
-  } else if (accuracyCircle) {
-    locationMap.removeLayer(accuracyCircle);
-    accuracyCircle = null;
-  }
-  locationMap.setView([latitude, longitude], 16);
-  // Leaflet needs this after the hidden map container becomes visible.
-  window.setTimeout(() => locationMap.invalidateSize(), 0);
+  locationResult.textContent = `${sourceLabel}: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (${accuracyText}).`;
+  gpsSummary.textContent = sourceLabel;
   submitObservationButton.disabled = false;
   submitObservationButton.textContent = "Submit observation for Planner review";
 }
 
 function clearSelectedLocation(message) {
   selectedLocation = null;
-  resetAddressSuggestion();
-  addressResult.textContent = "No location selected. Capture GPS, read it from a photo, or choose a map point first.";
-  placingMapPin = false;
+  window.watershedFieldPoint = null;
+  window.watershedAddressLookupPoint = null;
+  window.dispatchEvent(new CustomEvent("watershed:address-point", { detail: null }));
+  window.dispatchEvent(new CustomEvent("watershed:field-point", { detail: null }));
+  locationResult.textContent = "No location selected. Choose an original photo with embedded GPS coordinates first.";
   gpsSummary.textContent = "Not captured";
-  locationMapElement.hidden = true;
-  openMapLink.hidden = true;
   submitObservationButton.disabled = true;
-  submitObservationButton.textContent = "Choose or capture the photo location first";
+  submitObservationButton.textContent = "Choose a geotagged photo first";
   if (message) locationMessage.textContent = message;
 }
 
@@ -241,7 +94,7 @@ async function readPhotoMetadata() {
   if (!photo) return;
 
   if (!window.exifr) {
-    locationMessage.textContent = "Photo metadata reader did not load. You can still use current GPS or choose a map pin.";
+    locationMessage.textContent = "Photo metadata reader did not load. Reload the page and choose the original geotagged photo again.";
     return;
   }
 
@@ -257,96 +110,16 @@ async function readPhotoMetadata() {
     if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
       selectLocation({ latitude: gps.latitude, longitude: gps.longitude, accuracy: null, source: "photo_exif" });
       locationMessage.textContent = photoDate
-        ? "Found GPS and photo time inside this image. Check the pin and time before submitting."
-        : "Found GPS inside this image. No photo time tag was found; check or enter the time before submitting.";
+        ? "Found the original GPS coordinates and capture time in this photo. Check them before submitting."
+        : "Found GPS coordinates in this photo. No capture-time tag was found; check or enter the time.";
     } else {
       locationMessage.textContent = photoDate
-        ? "Found the photo time, but no GPS tag. Capture GPS at the site or choose the known site on the map."
-        : "This photo has no GPS/time tags. Capture GPS at the site or choose its known location and time on the map.";
+        ? "This photo has a capture time but no GPS coordinates. Choose the original geotagged photo."
+        : "No GPS coordinates were found. Choose the original geotagged photo; enter the observation time if needed.";
     }
   } catch (error) {
-    locationMessage.textContent = "Could not read photo tags. Use the device GPS at the site or choose the known point on the map.";
+    locationMessage.textContent = "Could not read photo tags. Choose the original geotagged photo and try again.";
   }
-}
-
-function captureLocation() {
-  if (!navigator.geolocation) {
-    locationMessage.textContent = "This browser does not provide GPS. Choose the known photo location on the map instead.";
-    return;
-  }
-
-  captureLocationButton.disabled = true;
-  chooseMapLocationButton.disabled = true;
-  captureLocationButton.textContent = "Checking GPS accuracy…";
-  locationMessage.textContent = "Stay in place while the browser checks a few GPS readings (up to 15 seconds). It will keep the most accurate reading.";
-
-  let bestPosition = null;
-  let watchId = null;
-  let finishTimer = null;
-  let finished = false;
-
-  const restoreButtons = () => {
-    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    if (finishTimer !== null) window.clearTimeout(finishTimer);
-    captureLocationButton.disabled = false;
-    chooseMapLocationButton.disabled = false;
-  };
-
-  const usePosition = (position) => {
-    if (finished) return;
-    finished = true;
-    restoreButtons();
-    const accuracy = position.coords.accuracy;
-    observedAtInput.value = toLocalDateTimeValue(new Date(position.timestamp));
-    selectLocation({
-      longitude: position.coords.longitude,
-      latitude: position.coords.latitude,
-      accuracy,
-      source: "device_gps",
-    });
-    locationMessage.textContent = `Best available device GPS reading: about ±${Math.round(accuracy)} m accuracy. Check the circle and pin; the nearby street address can still be approximate.`;
-    captureLocationButton.textContent = "⌖ Capture current location again";
-  };
-
-  const showLocationError = (error) => {
-    if (finished) return;
-    if (bestPosition) {
-      usePosition(bestPosition);
-      return;
-    }
-    finished = true;
-    restoreButtons();
-    locationMessage.textContent = error && error.code === error.PERMISSION_DENIED
-      ? "Location permission was denied. Allow it in browser site settings, then try again."
-      : "Could not get GPS. Check device location settings or choose the photo location on the map.";
-    captureLocationButton.textContent = "⌖ Try current location again";
-  };
-
-  // A short user-triggered watch keeps the best fresh reading instead of trusting the first fix.
-  watchId = navigator.geolocation.watchPosition(
-    (position) => {
-      if (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy) {
-        bestPosition = position;
-      }
-      // Stop early once GPS is reasonably precise; otherwise use the best reading after 15 seconds.
-      if (position.coords.accuracy <= 25) usePosition(position);
-    },
-    showLocationError,
-    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
-  );
-  finishTimer = window.setTimeout(() => {
-    if (bestPosition) usePosition(bestPosition);
-    else showLocationError(null);
-  }, 15000);
-}
-
-function chooseMapLocation() {
-  locationMapElement.hidden = false;
-  if (!initializeMap()) return;
-  placingMapPin = true;
-  chooseMapLocationButton.textContent = "Click the map to place the pin…";
-  locationMessage.textContent = "Zoom and move the map to the photo’s real site, then click the exact point. Do not guess if you do not know it.";
-  window.setTimeout(() => locationMap.invalidateSize(), 0);
 }
 
 function renderMyObservations(rows) {
@@ -392,7 +165,7 @@ async function submitObservation(event) {
   event.preventDefault();
   if (!observationForm.reportValidity()) return;
   if (!selectedLocation) {
-    showFieldMessage("Read GPS from the photo, capture it at the site, or place a known pin on the map.", "error");
+    showFieldMessage("Choose an original photo that contains GPS coordinates.", "error");
     return;
   }
 
@@ -404,8 +177,6 @@ async function submitObservation(event) {
   }
 
   submitObservationButton.disabled = true;
-  captureLocationButton.disabled = true;
-  chooseMapLocationButton.disabled = true;
   submitObservationButton.textContent = "Uploading private photo…";
   showFieldMessage("Saving your photo and selected location securely…");
 
@@ -420,8 +191,6 @@ async function submitObservation(event) {
   if (uploadError) {
     showFieldMessage(`Photo upload failed: ${uploadError.message}. Check that the field storage SQL was run.`, "error");
     submitObservationButton.disabled = false;
-    captureLocationButton.disabled = false;
-    chooseMapLocationButton.disabled = false;
     return;
   }
 
@@ -444,29 +213,19 @@ async function submitObservation(event) {
     await fieldClient.storage.from("field-photos").remove([photoPath]);
     showFieldMessage(`Observation was not saved: ${insertError.message}. Check that upgrade_photo_location_sources.sql was run.`, "error");
     submitObservationButton.disabled = false;
-    captureLocationButton.disabled = false;
-    chooseMapLocationButton.disabled = false;
     submitObservationButton.textContent = "Submit observation for Planner review";
     return;
   }
 
   observationForm.reset();
   observedAtInput.value = toLocalDateTimeValue(new Date());
-  clearSelectedLocation("Choose a photo to read its GPS tags, capture GPS at the site, or place a known map pin.");
+  clearSelectedLocation("Choose an original geotagged photo to read its GPS tags.");
   showFieldMessage("Observation submitted privately. A Planner can now review the photo, location source, and time.", "success");
-  captureLocationButton.disabled = false;
-  captureLocationButton.textContent = "⌖ Use my current location";
-  chooseMapLocationButton.disabled = false;
-  chooseMapLocationButton.textContent = "Choose photo location on map";
   await loadMyObservations();
 }
 
 observedAtInput.value = toLocalDateTimeValue(new Date());
 photoInput.addEventListener("change", readPhotoMetadata);
-captureLocationButton.addEventListener("click", captureLocation);
-chooseMapLocationButton.addEventListener("click", chooseMapLocation);
-lookupNearbyPlaceButton.addEventListener("click", lookupNearbyPlace);
-useNearbyPlaceButton.addEventListener("click", useNearbyPlace);
 observedAtInput.addEventListener("change", () => {
   if (selectedLocation) selectedLocation.observedAt = getObservationTimestamp();
 });

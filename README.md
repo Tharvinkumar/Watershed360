@@ -5,21 +5,20 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 ## The three dashboard pages
 
 - `citizen.html`: directly shows public plans, maps, updates, and verified outcomes without authentication. No Citizen email is requested for public viewing.
-- `field-worker.html`: submit a real site observation with a photo. The page reads GPS/time tags from original photos when present; otherwise the worker can capture site GPS or place a known map pin.
+- `field-worker.html`: submit a real site observation with a photo. The page reads GPS/time tags from original photos when present; otherwise the worker must select an original photo containing GPS metadata. The optional device-location control is for map viewing and does not replace photo GPS in a submission.
 - `planner.html`: review field photos, notes, GPS points, location source, and decisions before using evidence in a plan.
 - `index.html`: links to each dashboard page.
 - `styles.css`: shared responsive styles, including keyboard focus, skip links, readable text, and reduced-motion support.
 - `brand-refresh.css`: visual theme shared by the home page and all three dashboards.
 - `supabase-client.js`: creates the shared browser client. It does not grant database access by itself.
-- `map-config.js`: local CARTO basemap key for development; this file is excluded from Git. Use the restricted production-domain key when deploying.
-- `map-config.example.js`: template showing the local map-key setting without containing a real key.
 - `supabase/setup_profiles.sql`: creates the protected profile table and the allowed roles. Staff accounts stay pending until an administrator assigns a role.
 - `supabase/setup_watershed_data.sql`: creates the first PostGIS project and field-observation tables with role-based row security. Run it after `setup_profiles.sql`.
 - `supabase/add_project_public_approval.sql`: upgrades an existing watershed projects table so planner approval is required before public publishing.
 - `planner-projects.js`: connects the Planner project form to Supabase, saving drafts and separating approval from publication.
-- `field-observations.js`: reads GPS/time tags from a selected original photo locally, or uses device GPS or a manually selected map pin, then privately uploads and submits the record.
-- `planner-observations.js`: loads private field evidence for Planners and records review status and notes.
-- `supabase/upgrade_photo_location_sources.sql`: preserves existing observations and adds an audit field for photo EXIF, device GPS, or a manually selected map pin. Run after `setup_field_submissions.sql`.
+- `field-observations.js`: reads GPS/time tags from a selected original photo locally, then privately uploads and submits the record. It sends photo coordinates to `map-view.js` for a preview. A separate click-to-locate control can center the map on the browser’s current device location; that temporary point is never attached to the submission.
+- `planner-observations.js`: loads private field evidence for Planners and records review status and notes. Its authorized records also supply map points to `map-view.js`.
+- `map-view.js`: uses MapLibre GL JS with OpenFreeMap and performs a user-triggered Geoapify reverse-geocoding request for a nearby address. Put the browser API key in the ignored local `address-config.js` file; the checked-in `address-config.example.js` shows the format. Restrict the key to the local origin during development.
+- `supabase/upgrade_photo_location_sources.sql`: preserves existing observations and adds an audit field for photo EXIF and earlier device GPS records. Run after `setup_field_submissions.sql`.
 - `login.html` and `login.js`: Field workers and Planners sign in with password. A recovery flow lets an existing staff account set or reset its password. Their assigned role is checked before a dashboard is opened.
 - `dashboard-auth.js`: checks the signed-in user's role before showing a role dashboard.
 
@@ -39,8 +38,8 @@ Supabase's built-in email sender is intended for setup and testing. Its current 
 4. Run `supabase/setup_watershed_data.sql` in the Supabase SQL Editor to create the first PostGIS tables and row-level access rules.
 5. For projects created before public approval was added, run `supabase/add_project_public_approval.sql` before using the Planner project form.
 6. Run `supabase/setup_field_submissions.sql` in the Supabase SQL Editor. It creates a private photo bucket, access rules, and the first GPS submission function.
-7. Run `supabase/upgrade_photo_location_sources.sql`. It preserves existing observation rows and adds location source and landmark tracking for photo EXIF GPS, device GPS, or a manually placed map pin. Run this before using the updated Field Worker form.
-8. Open the Field worker page while signed in as a Field worker. Select an original photo to read any embedded GPS/time, capture device GPS at the site, or place a known pin on the map. Check the displayed time and location, then submit the real observation.
+7. Run `supabase/upgrade_photo_location_sources.sql`. It preserves existing observation rows and adds location source and landmark tracking for photo EXIF GPS and earlier device GPS records. Run this before using the updated Field Worker form.
+8. Open the Field worker page while signed in as a Field worker. Select an original photo to read any embedded GPS/time, confirm the displayed coordinates and time, then submit the real observation.
 9. Sign in as a Planner and open the Planner page to review the submission. Mark it in review, approved, or rejected and add an optional review note.
 10. Save reviewed website changes to GitHub. Keep the Supabase secret key and database password out of GitHub.
 11. Add satellite imagery and restricted data sources later, after arranging access and verifying the data source.
