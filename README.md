@@ -5,8 +5,8 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 ## The three dashboard pages
 
 - `citizen.html`: directly shows public plans, maps, updates, and verified outcomes without authentication. No Citizen email is requested for public viewing.
-- `field-worker.html`: submit a real site observation with a photo. The page reads GPS/time tags from original photos when present; otherwise the worker must select an original photo containing GPS metadata. The optional device-location control is for map viewing and does not replace photo GPS in a submission.
-- `planner.html`: review field photos, notes, GPS points, location source, and decisions before using evidence in a plan.
+- `field-worker.html`: submit a real site observation using current device GPS, a selected map point, or photo GPS. A photo is optional; a nearby address can be looked up and saved with the site details.
+- `planner.html`: review field photos when provided, notes, addresses, GPS/map points, location source, and decisions before using evidence in a plan.
 - `index.html`: links to each dashboard page.
 - `styles.css`: shared responsive styles, including keyboard focus, skip links, readable text, and reduced-motion support.
 - `brand-refresh.css`: visual theme shared by the home page and all three dashboards.
@@ -15,10 +15,11 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 - `supabase/setup_watershed_data.sql`: creates the first PostGIS project and field-observation tables with role-based row security. Run it after `setup_profiles.sql`.
 - `supabase/add_project_public_approval.sql`: upgrades an existing watershed projects table so planner approval is required before public publishing.
 - `planner-projects.js`: connects the Planner project form to Supabase, saving drafts and separating approval from publication.
-- `field-observations.js`: reads GPS/time tags from a selected original photo locally, then privately uploads and submits the record. It sends photo coordinates to `map-view.js` for a preview. A separate click-to-locate control can center the map on the browser’s current device location; that temporary point is never attached to the submission.
+- `field-observations.js`: reads optional GPS/time tags from a selected photo locally, then submits the observation. A photo is optional; current device GPS or a selected map point can locate a report.
 - `planner-observations.js`: loads private field evidence for Planners and records review status and notes. Its authorized records also supply map points to `map-view.js`.
 - `map-view.js`: uses MapLibre GL JS with OpenFreeMap and performs a user-triggered Geoapify reverse-geocoding request for a nearby address. Put the browser API key in the ignored local `address-config.js` file; the checked-in `address-config.example.js` shows the format. Restrict the key to the local origin during development.
 - `supabase/upgrade_photo_location_sources.sql`: preserves existing observations and adds an audit field for photo EXIF and earlier device GPS records. Run after `setup_field_submissions.sql`.
+- `supabase/allow_location_only_submissions.sql`: allows a field report to be saved with its selected location and notes when no photo is attached. Run after `field_observation_planning_details.sql`.
 - `login.html` and `login.js`: Field workers and Planners sign in with password. A recovery flow lets an existing staff account set or reset its password. Their assigned role is checked before a dashboard is opened.
 - `dashboard-auth.js`: checks the signed-in user's role before showing a role dashboard.
 

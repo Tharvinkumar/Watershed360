@@ -58,16 +58,20 @@ async function renderReviewRecord(record, userId) {
   }
 
   // Signed links expire and are issued only after Storage RLS allows this Planner.
-  const { data: photo, error: photoError } = await reviewClient.storage.from("field-photos").createSignedUrl(record.photo_path, 900);
-  if (!photoError && photo?.signedUrl) {
-    const image = document.createElement("img");
-    image.src = photo.signedUrl;
-    image.alt = `Field photo for ${titleText} observation`;
-    image.loading = "lazy";
-    image.className = "field-evidence-photo";
-    card.append(image);
+  if (record.photo_path) {
+    const { data: photo, error: photoError } = await reviewClient.storage.from("field-photos").createSignedUrl(record.photo_path, 900);
+    if (!photoError && photo?.signedUrl) {
+      const image = document.createElement("img");
+      image.src = photo.signedUrl;
+      image.alt = `Field photo for ${titleText} observation`;
+      image.loading = "lazy";
+      image.className = "field-evidence-photo";
+      card.append(image);
+    } else {
+      card.append(reviewElement("p", "The attached photo could not be opened. Location and notes are still available.", "field-error"));
+    }
   } else {
-    card.append(reviewElement("p", "Photo could not be opened. Check the private Storage policy.", "field-error"));
+    card.append(reviewElement("p", "No photo attached. Review the selected location and field notes."));
   }
 
   const noteLabel = document.createElement("label");

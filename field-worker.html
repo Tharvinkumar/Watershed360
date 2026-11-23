@@ -12,17 +12,17 @@
   <script defer src="supabase-client.js"></script>
   <script defer src="dashboard-auth.js"></script>
   <script defer src="address-config.js"></script>
-  <script defer src="field-observations.js"></script>
-  <script type="module" src="map-view.js"></script>
+  <script defer src="field-observations.js?v=location-only-1"></script>
+  <script type="module" src="map-view.js?v=location-only-1"></script>
 </head>
 <body class="auth-checking" data-required-role="field_worker">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W</span><span>Watershed<span class="brand-accent">360</span></span></a><nav class="role-nav" aria-label="Dashboard pages"><a href="citizen.html">Citizen</a><a class="current" aria-current="page" href="field-worker.html">Field worker</a><a href="planner.html">Planner</a></nav><span class="setup-badge"><span class="status-dot"></span><span data-account-label>Checking access…</span></span><button class="button button-outline auth-signout" type="button" data-sign-out hidden>Sign out</button></header>
   <main id="main" class="page-width dashboard-page field-dashboard">
-    <div class="page-heading"><div><a class="back-link" href="index.html">← Home</a><p class="eyebrow">FIELD WORKER</p><h1>Field workspace</h1><p class="lead">Record what you see at the site. GPS and photos are shared privately with Planners for review.</p></div></div>
+    <div class="page-heading"><div><a class="back-link" href="index.html">← Home</a><p class="eyebrow">FIELD WORKER</p><h1>Field workspace</h1><p class="lead">Record what you see at the site. A location is required; a photo is optional. Planners can review the address, map point, and notes.</p></div></div>
     <section class="status-grid" aria-label="Field workspace status">
       <article class="status-card"><span class="status-label">MY SUBMISSIONS</span><strong id="field-count">Loading…</strong><p>Your records and review progress.</p></article>
-      <article class="status-card"><span class="status-label">LOCATION</span><strong id="gps-summary">Waiting for photo</strong><p>Coordinates are read from the original photo’s GPS tags.</p></article>
+      <article class="status-card"><span class="status-label">LOCATION</span><strong id="gps-summary">Not selected</strong><p>Use your current device location, a map point, or a geotagged photo.</p></article>
       <article class="status-card"><span class="status-label">ACCESS</span><strong>Field worker</strong><p>Only your own submissions are listed here.</p></article>
     </section>
     <section class="dashboard-columns field-columns">
@@ -31,32 +31,32 @@
           <label for="activity-type">Activity type<select id="activity-type" name="observation_type" required><option value="">Select an activity</option><option value="water_quality">Water quality</option><option value="erosion">Erosion or bank damage</option><option value="flooding">Flooding or drainage</option><option value="vegetation">Vegetation or habitat</option><option value="waste">Waste or pollution</option><option value="general">Other site observation</option></select></label>
           <label for="observation-severity">How serious is it?<select id="observation-severity" name="severity" required><option value="">Choose a severity</option><option value="not_assessed">Not assessed</option><option value="low">Low — small or limited impact</option><option value="medium">Medium — clear impact that needs attention</option><option value="high">High — serious impact; prompt review recommended</option></select><span class="field-help">Choose based on what you can see. The Planner will review this rating.</span></label>
           <label for="site-change">Change since the last visit<select id="site-change" name="change_since_previous_visit" required><option value="">Choose an option</option><option value="first_visit">First visit</option><option value="improving">Improving</option><option value="unchanged">No clear change</option><option value="worsening">Worsening</option><option value="unknown">Not sure</option></select><span class="field-help">Use “First visit” if this site has not been checked before.</span></label>
-          <label for="landmark">Village, street, or landmark<input id="landmark" name="landmark" required maxlength="160" placeholder="Where was the photo or observation taken?" /></label>
-          <div class="location-control"><p id="location-message" class="form-help" role="status" aria-live="polite">Choose the original, geotagged photo. Its embedded GPS coordinates set the photo point. The separate current-location button only moves the map.</p><label for="observed-at">Date and time the photo or observation was taken<input id="observed-at" name="observed_at" type="datetime-local" required /></label><p id="location-result" class="location-result" role="status" aria-live="polite">No photo coordinates found yet. Choose an original photo that contains GPS metadata.</p><div class="map-preview"><p id="field-map-message" class="map-message" role="status" aria-live="polite">The map will center on the photo when GPS coordinates are found.</p><div class="locate-actions"><button id="field-find-current-location" class="button button-outline" type="button" disabled>⌖ Find my current location</button><p id="field-current-gps-message" class="map-message" role="status" aria-live="polite">Click the button to request your current device location. It won’t be attached to the photo submission.</p></div><div class="manual-map-position" aria-label="Manually center the map">
-                <p class="map-message">If device location is too rough, enter a known point to center the map. This manual point is only for viewing; it will not replace photo GPS.</p>
+          <label for="landmark">Village, street, or landmark<input id="landmark" name="landmark" required maxlength="160" placeholder="Use the address suggestion or type a nearby landmark" /></label>
+          <div class="location-control"><p id="location-message" class="form-help" role="status" aria-live="polite">Press “Find my current location” while you are at the site, then use the address button. A geotagged photo is not required.</p><label for="observed-at">Date and time of this observation<input id="observed-at" name="observed_at" type="datetime-local" required /></label><p id="location-result" class="location-result" role="status" aria-live="polite">No location selected yet.</p><div class="map-preview"><p id="field-map-message" class="map-message" role="status" aria-live="polite">The map will center on your selected observation location.</p><div class="locate-actions"><button id="field-find-current-location" class="button button-outline" type="button" disabled>⌖ Find my current location</button><p id="field-current-gps-message" class="map-message" role="status" aria-live="polite">This asks your browser for location permission. A phone with precise location usually gives a better point than a laptop.</p></div><div class="manual-map-position" aria-label="Choose a location on the map">
+                <p class="map-message">If device location is too rough, click the correct place on the map or enter known coordinates. Check the point before submitting.</p>
                 <div class="manual-coordinate-fields">
                   <label for="manual-map-latitude">Latitude<input id="manual-map-latitude" type="number" min="-90" max="90" step="any" placeholder="e.g. 12.2637" inputmode="decimal" /></label>
                   <label for="manual-map-longitude">Longitude<input id="manual-map-longitude" type="number" min="-180" max="180" step="any" placeholder="e.g. 78.5353" inputmode="decimal" /></label>
                   <button id="show-manual-map-point" class="button button-outline" type="button">Show point on map</button>
                 </div>
-                <p id="manual-map-message" class="map-message" role="status" aria-live="polite">Manual points are not submitted as field evidence.</p>
+                <p id="manual-map-message" class="map-message" role="status" aria-live="polite">A manually chosen point is marked as approximate, not GPS-confirmed.</p>
               </div>
               <div class="address-lookup">
-                <button id="lookup-nearby-address" class="button button-outline" type="button">Find my nearby street address</button>
-                <p id="address-lookup-result" class="map-message" role="status" aria-live="polite">Press the button to look up a nearby street for the selected point. If no point is selected, the page requests your current location. Geoapify uses the coordinates only to return an address suggestion.</p>
+                <button id="lookup-nearby-address" class="button button-outline" type="button">Find nearby street or address</button>
+                <p id="address-lookup-result" class="map-message" role="status" aria-live="polite">After selecting a point, press this to get an address suggestion. If no point is selected, it asks for your current location first.</p>
                 <button id="use-address-suggestion" class="button button-outline" type="button" hidden>Use this address in the site field</button>
                 <small class="address-attribution">Address lookup by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Results are approximate; verify them.</small>
               </div>
-              <div id="field-location-map" class="gis-map" role="region" aria-label="Map preview of the selected photo GPS location"></div></div></div>
+              <div id="field-location-map" class="gis-map" role="region" aria-label="Map preview of the selected observation location"></div></div></div>
           <label for="field-notes">Field notes<textarea id="field-notes" name="notes" rows="4" required maxlength="3000" placeholder="Describe what you observed, when, and any visible impact."></textarea></label>
-          <label for="field-photo">Site photo<input id="field-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /><span class="field-help">Choose the original site photo with GPS metadata. It is stored in a private bucket and visible to the Planner team.</span></label>
-          <button id="submit-observation" class="button button-primary" type="submit" disabled>Choose a geotagged photo first</button>
+          <label for="field-photo">Site photo (optional)<input id="field-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-help">You can submit without a photo. If you attach one, it is stored privately for the Planner team; GPS tags are optional.</span></label>
+          <button id="submit-observation" class="button button-primary" type="submit" disabled>Select a location before submitting</button>
           <p id="field-message" class="project-message" role="status" aria-live="polite"></p>
         </form>
       </article>
       <article class="panel" aria-labelledby="submission-status-title"><div class="panel-heading"><div><h2 id="submission-status-title">My submissions</h2><p>Only your records are shown here.</p></div><button id="refresh-observations" class="button button-outline" type="button">Refresh</button></div><div id="my-observations" class="field-observation-list" aria-live="polite"><div class="empty-state"><strong>Loading your observations…</strong></div></div></article>
     </section>
-    <p class="privacy-note">Photo GPS and time tags are read locally in your browser. Use the original photo file; some messaging apps remove its location tags.</p>
+    <p class="privacy-note">The selected point and address suggestion are saved with the report. GPS accuracy can vary; verify the point and address before submitting. Photos are optional.</p>
   </main>
   <footer class="site-footer page-width"><span>Watershed360</span><span>Field contribution page</span></footer>
 </body>

@@ -33,7 +33,7 @@ function updateAddressPoint(point) {
     && point.latitude >= -90 && point.latitude <= 90 && point.longitude >= -180 && point.longitude <= 180;
   window.watershedAddressLookupPoint = valid ? point : null;
   activeAddressRequest += 1;
-  if (useAddressButton) useAddressButton.hidden = !valid;
+  if (useAddressButton) useAddressButton.hidden = true;
   lastAddressSuggestion = "";
 }
 
@@ -78,6 +78,7 @@ if (addressButton && addressResult) {
           source: "device_gps",
         };
         updateAddressPoint(point);
+        window.dispatchEvent(new CustomEvent("watershed:field-location-selected", { detail: point }));
       } catch (error) {
         if (requestId !== activeAddressRequest) return;
         const detail = error.code === error.PERMISSION_DENIED
@@ -167,7 +168,7 @@ if (addressButton && addressResult) {
 
 // Keep coordinate details usable even if the external map tiles cannot load.
 const maplibregl = await import("https://unpkg.com/maplibre-gl@6.19.0/dist/maplibre-gl.mjs").catch(() => {
-  setMessage(fieldMessage, "Map library could not load. Photo coordinates are still shown above.");
+  setMessage(fieldMessage, "Map library could not load. You can still select a location with the current-location button if available.");
   setMessage(plannerMessage, "Map library could not load. Field records remain available in the review list.");
   return null;
 });
@@ -227,7 +228,7 @@ if (maplibregl) {
     });
     button.addEventListener("click", () => {
       if (!navigator.geolocation) {
-        setMessage(message, "This browser does not provide location services. The photo GPS map still works.");
+        setMessage(message, "This browser does not provide location services. You can click a point on the map or enter coordinates.");
         return;
       }
       button.disabled = true;
@@ -242,18 +243,22 @@ if (maplibregl) {
           return;
         }
         const coordinates = [longitude, latitude];
-        if (map === fieldMap) updateAddressPoint({ latitude, longitude, accuracy, source: "device_gps" });
+        if (map === fieldMap) {
+          const point = { latitude, longitude, accuracy, source: "device_gps" };
+          updateAddressPoint(point);
+          window.dispatchEvent(new CustomEvent("watershed:field-location-selected", { detail: point }));
+        }
         map.getSource(sourceId).setData(accuracyCircle(longitude, latitude, Math.max(accuracy, 5)));
         if (deviceMarker) deviceMarker.remove();
         const popup = document.createElement("p");
         popup.className = "map-popup-detail";
-        popup.textContent = `Temporary current-device location · accuracy ±${Math.round(accuracy)} m. Not saved with the photo.`;
+        popup.textContent = `Current device location · accuracy ±${Math.round(accuracy)} m. Check before submitting.`;
         deviceMarker = new maplibregl.Marker({ color: "#2563eb" })
           .setLngLat(coordinates)
           .setPopup(new maplibregl.Popup({ offset: 24 }).setDOMContent(popup))
           .addTo(map);
         map.flyTo({ center: coordinates, zoom: Math.max(map.getZoom(), 14), essential: true });
-        setMessage(message, `Current device location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} · accuracy about ±${Math.round(accuracy)} m. Blue circle shows uncertainty. This temporary point is not saved with a field report.`);
+        setMessage(message, `Current device location selected: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} · accuracy about ±${Math.round(accuracy)} m. Blue circle shows uncertainty.`);
       }, (error) => {
         button.disabled = false;
         const detail = error.code === error.PERMISSION_DENIED
@@ -270,7 +275,7 @@ if (maplibregl) {
   enableCurrentLocation(plannerMap, plannerLocateButton, plannerGpsMessage);
 
   // A manual view point helps when the computer cannot supply precise device location.
-  // It never changes selectedLocation or the coordinates saved with a photo submission.
+  // The selected manual point can be submitted as an explicitly approximate location.
   if (fieldMap && manualMapButton && manualLatitudeInput && manualLongitudeInput && manualMapMessage) {
     manualMapButton.addEventListener("click", () => {
       const latitudeText = manualLatitudeInput.value.trim();
@@ -282,17 +287,19 @@ if (maplibregl) {
         return;
       }
       const coordinates = [longitude, latitude];
-      updateAddressPoint({ latitude, longitude, accuracy: null, source: "manual_map" });
+      const point = { latitude, longitude, accuracy: null, source: "map_pin" };
+      updateAddressPoint(point);
+      window.dispatchEvent(new CustomEvent("watershed:field-location-selected", { detail: point }));
       if (manualMapMarker) manualMapMarker.remove();
       const popup = document.createElement("p");
       popup.className = "map-popup-detail";
-      popup.textContent = `Manual map point: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. Not verified GPS and not saved with the photo.`;
+      popup.textContent = `Approximate map point: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. Not GPS-confirmed.`;
       manualMapMarker = new maplibregl.Marker({ color: "#7c3aed" })
         .setLngLat(coordinates)
         .setPopup(new maplibregl.Popup({ offset: 24 }).setDOMContent(popup))
         .addTo(fieldMap);
       fieldMap.flyTo({ center: coordinates, zoom: Math.max(fieldMap.getZoom(), 14), essential: true });
-      setMessage(manualMapMessage, `Showing manual point ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. This point is for map viewing only; it is not submitted.`);
+      setMessage(manualMapMessage, `Approximate point selected: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. Check it on the map before submitting.`);
     });
   }
 
@@ -300,36 +307,39 @@ if (maplibregl) {
     if (!fieldMap) return;
     if (fieldMarker) { fieldMarker.remove(); fieldMarker = null; }
     if (!point || !Number.isFinite(point.longitude) || !Number.isFinite(point.latitude)) {
-      setMessage(fieldMessage, "Choose a geotagged photo to place its original photo coordinates on this map.");
+      setMessage(fieldMessage, "Select a location using the current-location button, a map click, or a geotagged photo.");
       return;
     }
     const coordinates = [point.longitude, point.latitude]; // GeoJSON and MapLibre use [longitude, latitude].
     const popupContent = document.createElement("p");
     popupContent.className = "map-popup-detail";
-    popupContent.textContent = `GPS from photo: ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`;
+    const sourceLabel = { photo_exif: "GPS from photo", device_gps: "Current device GPS", map_pin: "Approximate map point" }[point.source] || "Selected location";
+    popupContent.textContent = `${sourceLabel}: ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`;
     fieldMarker = new maplibregl.Marker({ color: "#087967" })
       .setLngLat(coordinates)
       .setPopup(new maplibregl.Popup({ offset: 24 }).setDOMContent(popupContent))
       .addTo(fieldMap);
     fieldMap.flyTo({ center: coordinates, zoom: 16, essential: true });
-    setMessage(fieldMessage, "Map centered on the coordinates embedded in the selected photo. This does not use your current device location.");
+    setMessage(fieldMessage, `Map centered on the selected location (${sourceLabel}).`);
   }
 
   if (fieldMap) {
-    // Clicking the map selects a point for a nearby-address lookup only. It never changes field evidence.
+    // Clicking the map selects an explicitly approximate point for the observation.
     fieldMap.on("click", (event) => {
       const latitude = event.lngLat.lat;
       const longitude = event.lngLat.lng;
-      updateAddressPoint({ latitude, longitude, accuracy: null, source: "map_click" });
+      const point = { latitude, longitude, accuracy: null, source: "map_pin" };
+      updateAddressPoint(point);
+      window.dispatchEvent(new CustomEvent("watershed:field-location-selected", { detail: point }));
       if (manualMapMarker) manualMapMarker.remove();
       const popup = document.createElement("p");
       popup.className = "map-popup-detail";
-      popup.textContent = `Address lookup point: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. This does not replace photo GPS or submit field evidence.`;
+      popup.textContent = `Approximate map point: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. Check it before submitting.`;
       manualMapMarker = new maplibregl.Marker({ color: "#7c3aed" })
         .setLngLat([longitude, latitude])
         .setPopup(new maplibregl.Popup({ offset: 24 }).setDOMContent(popup))
         .addTo(fieldMap);
-      setMessage(addressResult, `Map point selected (${latitude.toFixed(6)}, ${longitude.toFixed(6)}). Click “Find nearby street or place” to look it up.`);
+      setMessage(addressResult, `Map point selected (${latitude.toFixed(6)}, ${longitude.toFixed(6)}). Click “Find nearby street or address” to look it up.`);
     });
     window.addEventListener("watershed:field-point", (event) => showFieldPoint(event.detail));
     if (window.watershedFieldPoint) showFieldPoint(window.watershedFieldPoint);
@@ -342,7 +352,7 @@ if (maplibregl) {
   function plannerGeoJSON(records) {
     return {
       type: "FeatureCollection",
-      features: records.filter((row) => row.location_source === "photo_exif" && row.longitude != null && row.latitude != null && Number.isFinite(Number(row.longitude)) && Number.isFinite(Number(row.latitude)))
+      features: records.filter((row) => row.longitude != null && row.latitude != null && Number.isFinite(Number(row.longitude)) && Number.isFinite(Number(row.latitude)))
         .map((row) => ({
           type: "Feature",
           geometry: { type: "Point", coordinates: [Number(row.longitude), Number(row.latitude)] },
@@ -369,13 +379,13 @@ if (maplibregl) {
     }
     source.setData(geojson);
     if (!geojson.features.length) {
-      setMessage(plannerMessage, "Map ready. No field submissions with photo GPS coordinates are available yet.");
+      setMessage(plannerMessage, "Map ready. No field observation locations are available yet.");
       return;
     }
     const bounds = new maplibregl.LngLatBounds();
     for (const feature of geojson.features) bounds.extend(feature.geometry.coordinates);
     plannerMap.fitBounds(bounds, { padding: 64, maxZoom: 15, duration: 600 });
-    setMessage(plannerMessage, `${geojson.features.length} geotagged field location${geojson.features.length === 1 ? "" : "s"} shown. Overlapping points are clustered.`);
+    setMessage(plannerMessage, `${geojson.features.length} field location${geojson.features.length === 1 ? "" : "s"} shown. Overlapping points are clustered.`);
   }
 
   function addPlannerLayers() {

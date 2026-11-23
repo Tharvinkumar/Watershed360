@@ -42,13 +42,25 @@ function selectLocation(location) {
   window.dispatchEvent(new CustomEvent("watershed:field-point", { detail: window.watershedFieldPoint }));
   selectedLocation.observedAt = getObservationTimestamp();
   const { latitude, longitude, accuracy, source } = selectedLocation;
-  const sourceLabel = "GPS from photo";
+  const sourceLabel = {
+    photo_exif: "GPS from photo",
+    device_gps: "Current device GPS",
+    map_pin: "Approximate map point",
+  }[source] || "Selected location";
   const accuracyText = accuracy == null ? "accuracy not provided" : `accuracy about ±${Math.round(accuracy)} m`;
-  locationResult.textContent = `${sourceLabel}: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (${accuracyText}).`;
+  locationResult.textContent = `${sourceLabel}: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (${accuracyText}). Check the map point before submitting.`;
+  locationMessage.textContent = "Location selected. You can submit without a photo; use the address button to fill in the nearby street or place.";
   gpsSummary.textContent = sourceLabel;
   submitObservationButton.disabled = false;
   submitObservationButton.textContent = "Submit observation for Planner review";
 }
+
+// The shared map sends selected current-GPS, map-pin, or photo locations here.
+window.addEventListener("watershed:field-location-selected", (event) => {
+  const point = event.detail;
+  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
+  selectLocation(point);
+});
 
 function clearSelectedLocation(message) {
   selectedLocation = null;
@@ -56,10 +68,10 @@ function clearSelectedLocation(message) {
   window.watershedAddressLookupPoint = null;
   window.dispatchEvent(new CustomEvent("watershed:address-point", { detail: null }));
   window.dispatchEvent(new CustomEvent("watershed:field-point", { detail: null }));
-  locationResult.textContent = "No location selected. Choose an original photo with embedded GPS coordinates first.";
+  locationResult.textContent = "No location selected yet. Use current location, click a point on the map, or choose a photo with GPS tags.";
   gpsSummary.textContent = "Not captured";
   submitObservationButton.disabled = true;
-  submitObservationButton.textContent = "Choose a geotagged photo first";
+  submitObservationButton.textContent = "Select a location before submitting";
   if (message) locationMessage.textContent = message;
 }
 
@@ -90,11 +102,17 @@ function parseExifDate(value, timezoneOffset) {
 
 async function readPhotoMetadata() {
   const photo = photoInput.files[0];
-  clearSelectedLocation("Checking the photo for embedded GPS and capture time…");
-  if (!photo) return;
+  if (!photo) {
+    locationMessage.textContent = selectedLocation
+      ? "Photo removed. Your selected location is still available; a photo is optional."
+      : "A photo is optional. Select a location using current GPS or the map before submitting.";
+    return;
+  }
+
+  locationMessage.textContent = "Checking the photo for an optional capture time and GPS point…";
 
   if (!window.exifr) {
-    locationMessage.textContent = "Photo metadata reader did not load. Reload the page and choose the original geotagged photo again.";
+    locationMessage.textContent = "The photo metadata reader did not load. You can still submit with the selected current location; photo GPS is optional.";
     return;
   }
 
@@ -114,11 +132,11 @@ async function readPhotoMetadata() {
         : "Found GPS coordinates in this photo. No capture-time tag was found; check or enter the time.";
     } else {
       locationMessage.textContent = photoDate
-        ? "This photo has a capture time but no GPS coordinates. Choose the original geotagged photo."
-        : "No GPS coordinates were found. Choose the original geotagged photo; enter the observation time if needed.";
+        ? "This photo has a capture time but no GPS coordinates. The selected device/map location will be used."
+        : "No GPS coordinates were found in this photo. That is okay; the selected device/map location will be used.";
     }
   } catch (error) {
-    locationMessage.textContent = "Could not read photo tags. Choose the original geotagged photo and try again.";
+    locationMessage.textContent = "Could not read optional photo tags. You can still submit with the selected device/map location.";
   }
 }
 
@@ -165,33 +183,40 @@ async function submitObservation(event) {
   event.preventDefault();
   if (!observationForm.reportValidity()) return;
   if (!selectedLocation) {
-    showFieldMessage("Choose an original photo that contains GPS coordinates.", "error");
+    showFieldMessage("Choose your current location or select a point on the map first.", "error");
     return;
   }
 
   const photo = photoInput.files[0];
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!photo || !allowedTypes.includes(photo.type) || photo.size > 10 * 1024 * 1024) {
+  if (photo && (!allowedTypes.includes(photo.type) || photo.size > 10 * 1024 * 1024)) {
     showFieldMessage("Choose a JPG, PNG, or WebP photo smaller than 10 MB.", "error");
     return;
   }
 
   submitObservationButton.disabled = true;
-  submitObservationButton.textContent = "Uploading private photo…";
-  showFieldMessage("Saving your photo and selected location securely…");
+  submitObservationButton.textContent = photo ? "Uploading photo and saving…" : "Saving observation…";
+  showFieldMessage(photo ? "Saving your photo and selected location securely…" : "Saving your location, address, and notes securely…");
 
   const { data: { session } } = await fieldClient.auth.getSession();
   if (!session) {
     showFieldMessage("Your sign-in session ended. Sign in again and retry.", "error");
+    submitObservationButton.disabled = false;
+    submitObservationButton.textContent = "Submit observation for Planner review";
     return;
   }
-  const extension = photo.type === "image/jpeg" ? "jpg" : photo.type === "image/png" ? "png" : "webp";
-  const photoPath = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await fieldClient.storage.from("field-photos").upload(photoPath, photo, { contentType: photo.type, upsert: false });
-  if (uploadError) {
-    showFieldMessage(`Photo upload failed: ${uploadError.message}. Check that the field storage SQL was run.`, "error");
-    submitObservationButton.disabled = false;
-    return;
+
+  let photoPath = null;
+  if (photo) {
+    const extension = photo.type === "image/jpeg" ? "jpg" : photo.type === "image/png" ? "png" : "webp";
+    photoPath = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await fieldClient.storage.from("field-photos").upload(photoPath, photo, { contentType: photo.type, upsert: false });
+    if (uploadError) {
+      showFieldMessage(`Photo upload failed: ${uploadError.message}. Try again or remove the optional photo and submit the location and notes.`, "error");
+      submitObservationButton.disabled = false;
+      submitObservationButton.textContent = "Submit observation for Planner review";
+      return;
+    }
   }
 
   const formData = new FormData(observationForm);
@@ -210,8 +235,8 @@ async function submitObservation(event) {
 
   if (insertError) {
     // Avoid leaving an orphaned image when the database rejects its observation row.
-    await fieldClient.storage.from("field-photos").remove([photoPath]);
-    showFieldMessage(`Observation was not saved: ${insertError.message}. Check that upgrade_photo_location_sources.sql was run.`, "error");
+    if (photoPath) await fieldClient.storage.from("field-photos").remove([photoPath]);
+    showFieldMessage(`Observation was not saved: ${insertError.message}. Run supabase/allow_location_only_submissions.sql in Supabase, then retry.`, "error");
     submitObservationButton.disabled = false;
     submitObservationButton.textContent = "Submit observation for Planner review";
     return;
@@ -219,8 +244,10 @@ async function submitObservation(event) {
 
   observationForm.reset();
   observedAtInput.value = toLocalDateTimeValue(new Date());
-  clearSelectedLocation("Choose an original geotagged photo to read its GPS tags.");
-  showFieldMessage("Observation submitted privately. A Planner can now review the photo, location source, and time.", "success");
+  clearSelectedLocation("Your observation was sent. Select a location for your next report.");
+  showFieldMessage(photo
+    ? "Observation submitted privately. A Planner can review the photo, address, map point, and notes."
+    : "Observation submitted privately without a photo. A Planner can review the address, map point, and notes.", "success");
   await loadMyObservations();
 }
 
