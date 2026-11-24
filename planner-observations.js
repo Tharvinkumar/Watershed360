@@ -50,7 +50,7 @@ async function renderReviewRecord(record, userId) {
   const changeLabel = { first_visit: "First visit", improving: "Improving", unchanged: "No clear change", worsening: "Worsening", unknown: "Not sure" }[record.change_since_previous_visit] || "Not recorded";
   card.append(reviewElement("p", `Severity: ${severityLabel} · Change since last visit: ${changeLabel}`, "field-observation-meta"));
   const accuracy = record.location_accuracy_m == null ? "accuracy not provided" : `GPS ±${Math.round(record.location_accuracy_m)} m`;
-  const locationSource = (record.location_source || "device_gps").replaceAll("_", " ");
+  const locationSource = { photo_exif: "GPS from photo metadata", photo_overlay: "Location read from printed photo label", device_gps: "Current device GPS", map_pin: "Manually selected map point" }[record.location_source] || "Selected location";
   card.append(reviewElement("p", `${new Date(record.observed_at).toLocaleString()} · ${locationSource} · ${accuracy}`, "field-observation-meta"));
 
   if (Number.isFinite(record.latitude) && Number.isFinite(record.longitude)) {

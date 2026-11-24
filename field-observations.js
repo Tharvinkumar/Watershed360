@@ -2,6 +2,8 @@
 const fieldClient = window.watershedSupabase;
 const observationForm = document.querySelector("#observation-form");
 const photoInput = document.querySelector("#field-photo");
+const readPhotoLocationButton = document.querySelector("#read-photo-location");
+const photoLocationReadResult = document.querySelector("#photo-location-read-result");
 const observedAtInput = document.querySelector("#observed-at");
 const submitObservationButton = document.querySelector("#submit-observation");
 const locationMessage = document.querySelector("#location-message");
@@ -44,6 +46,7 @@ function selectLocation(location) {
   const { latitude, longitude, accuracy, source } = selectedLocation;
   const sourceLabel = {
     photo_exif: "GPS from photo",
+    photo_overlay: "Location read from photo label",
     device_gps: "Current device GPS",
     map_pin: "Approximate map point",
   }[source] || "Selected location";
@@ -102,6 +105,7 @@ function parseExifDate(value, timezoneOffset) {
 
 async function readPhotoMetadata() {
   const photo = photoInput.files[0];
+  readPhotoLocationButton.disabled = !photo;
   if (!photo) {
     locationMessage.textContent = selectedLocation
       ? "Photo removed. Your selected location is still available; a photo is optional."
@@ -137,6 +141,118 @@ async function readPhotoMetadata() {
     }
   } catch (error) {
     locationMessage.textContent = "Could not read optional photo tags. You can still submit with the selected device/map location.";
+  }
+}
+
+function readPrintedCoordinates(text) {
+  const latitudeMatch = text.match(/\blat(?:itude)?\s*[:=]?\s*(-?\d{1,2}(?:\.\d+)?)/i);
+  const longitudeMatch = text.match(/\b(?:long(?:itude)?|lon|lng)\s*[:=]?\s*(-?\d{1,3}(?:\.\d+)?)/i);
+  if (!latitudeMatch || !longitudeMatch) return null;
+
+  const latitude = Number(latitudeMatch[1]);
+  const longitude = Number(longitudeMatch[1]);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+    || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  return { latitude, longitude };
+}
+
+function readPrintedAddress(text) {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const pinIndex = lines.findIndex((line) => /\b[1-9]\d{5}\b/.test(line));
+  if (pinIndex < 0) return "";
+
+  const parts = lines.slice(Math.max(0, pinIndex - 2), pinIndex + 1)
+    .filter((line) => !/(?:\blat\b|\blong\b|\blon\b|\bgps\s*map\s*camera\b|\bgoogle\b|\bgmt\s*[+-]|\b(?:am|pm)\b)/i.test(line))
+    .join(", ")
+    .split(/[,|•]/)
+    .map((part) => part.replace(/[^\p{L}\p{N}+# .'-]/gu, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const uniqueParts = parts.filter((part, index) => parts.findIndex((candidate) => candidate.toLowerCase() === part.toLowerCase()) === index);
+  return uniqueParts.join(", ").slice(0, 160);
+}
+
+async function mapPrintedAddress(address) {
+  const geoapifyKey = window.WATERSHED360_GEOAPIFY_KEY?.trim();
+  if (!geoapifyKey || geoapifyKey === "PASTE_YOUR_GEOAPIFY_KEY_HERE") {
+    photoLocationReadResult.textContent = "I read the address, but no GPS coordinates were printed. Add a map point manually, or configure Geoapify to place the address on the map.";
+    return false;
+  }
+
+  const params = new URLSearchParams({ text: address, format: "json", limit: "1", apiKey: geoapifyKey });
+  const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${params.toString()}`, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(response.status === 401 || response.status === 403
+    ? "Geoapify rejected the key. Check that it allows http://localhost:8000."
+    : `Address-to-map lookup returned error ${response.status}.`);
+  const result = await response.json();
+  const place = result.results?.[0];
+  if (!place || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lon))) {
+    photoLocationReadResult.textContent = "I read the address, but could not find a map point for it. Check the address or place a point on the map manually.";
+    return false;
+  }
+
+  selectLocation({ latitude: Number(place.lat), longitude: Number(place.lon), accuracy: null, source: "photo_overlay" });
+  photoLocationReadResult.textContent = `I matched the printed address to an approximate map point: ${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}. Check the pin; OCR or address matching can be wrong.`;
+  return true;
+}
+
+async function cropPhotoLocationLabel(photo) {
+  const bitmap = await createImageBitmap(photo);
+  try {
+    const sourceY = Math.floor(bitmap.height * 0.58);
+    const sourceHeight = bitmap.height - sourceY;
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width * 2;
+    canvas.height = sourceHeight * 2;
+    const context = canvas.getContext("2d");
+    context.drawImage(bitmap, 0, sourceY, bitmap.width, sourceHeight, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function readPhotoLocationOverlay() {
+  const photo = photoInput.files[0];
+  if (!photo) {
+    photoLocationReadResult.textContent = "Choose a photo first.";
+    return;
+  }
+  if (!window.Tesseract?.createWorker) {
+    photoLocationReadResult.textContent = "The photo text reader did not load. Check your internet connection and refresh the page.";
+    return;
+  }
+
+  readPhotoLocationButton.disabled = true;
+  readPhotoLocationButton.textContent = "Reading photo label…";
+  photoLocationReadResult.textContent = "Reading the printed address and coordinates in this browser. This can take a few seconds…";
+  let worker;
+  try {
+    worker = await window.Tesseract.createWorker("eng");
+    const labelImage = await cropPhotoLocationLabel(photo);
+    const { data: { text } } = await worker.recognize(labelImage);
+    const address = readPrintedAddress(text);
+    if (address) document.querySelector("#landmark").value = address;
+
+    const coordinates = readPrintedCoordinates(text);
+    if (coordinates) {
+      selectLocation({ ...coordinates, accuracy: null, source: "photo_overlay" });
+      photoLocationReadResult.textContent = address
+        ? `Read this address from the photo: ${address}. Placed its printed coordinates on the map; check both before submitting.`
+        : `Found printed coordinates ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)} and placed them on the map. Check the pin before submitting.`;
+      locationMessage.textContent = "The point uses coordinates printed on the photo, not verified EXIF metadata. Check the map and address before submitting.";
+    } else if (address) {
+      photoLocationReadResult.textContent = `Read this address from the photo: ${address}. Trying to match it to a map point…`;
+      await mapPrintedAddress(address);
+      locationMessage.textContent = "The map point was matched from the printed address, so it may be approximate. Check the pin before submitting.";
+    } else {
+      photoLocationReadResult.textContent = "I could not read a printed address or Lat/Long coordinates. Try a clearer original photo, or choose the location on the map.";
+    }
+  } catch (error) {
+    photoLocationReadResult.textContent = error.message || "Could not read the photo label. Try again or select the point on the map.";
+  } finally {
+    if (worker) await worker.terminate();
+    readPhotoLocationButton.disabled = !photoInput.files[0];
+    readPhotoLocationButton.textContent = "Read address and coordinates from photo";
   }
 }
 
@@ -253,6 +369,7 @@ async function submitObservation(event) {
 
 observedAtInput.value = toLocalDateTimeValue(new Date());
 photoInput.addEventListener("change", readPhotoMetadata);
+readPhotoLocationButton.addEventListener("click", readPhotoLocationOverlay);
 observedAtInput.addEventListener("change", () => {
   if (selectedLocation) selectedLocation.observedAt = getObservationTimestamp();
 });

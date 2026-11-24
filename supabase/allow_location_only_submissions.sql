@@ -2,6 +2,13 @@
 -- Run once after field_observation_planning_details.sql in Supabase SQL Editor.
 -- Existing submissions and the current Planner RPC are preserved.
 
+-- A photo label read by the browser can provide the selected point too.
+alter table public.field_observations
+  drop constraint if exists field_observations_location_source_valid;
+alter table public.field_observations
+  add constraint field_observations_location_source_valid
+  check (location_source in ('device_gps', 'photo_exif', 'map_pin', 'photo_overlay'));
+
 create or replace function public.submit_field_observation_v2(
   p_observation_type text,
   p_notes text,
@@ -47,7 +54,7 @@ begin
   if p_location_geojson is null then
     raise exception 'A selected current GPS point, photo GPS point, or map point is required';
   end if;
-  if p_location_source is null or p_location_source not in ('device_gps', 'photo_exif', 'map_pin') then
+  if p_location_source is null or p_location_source not in ('device_gps', 'photo_exif', 'map_pin', 'photo_overlay') then
     raise exception 'Choose a valid location source';
   end if;
   if p_location_source = 'device_gps' and (p_location_accuracy_m is null or p_location_accuracy_m < 0) then

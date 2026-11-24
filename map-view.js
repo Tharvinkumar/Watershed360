@@ -313,7 +313,7 @@ if (maplibregl) {
     const coordinates = [point.longitude, point.latitude]; // GeoJSON and MapLibre use [longitude, latitude].
     const popupContent = document.createElement("p");
     popupContent.className = "map-popup-detail";
-    const sourceLabel = { photo_exif: "GPS from photo", device_gps: "Current device GPS", map_pin: "Approximate map point" }[point.source] || "Selected location";
+    const sourceLabel = { photo_exif: "GPS from photo", photo_overlay: "Location read from photo label", device_gps: "Current device GPS", map_pin: "Approximate map point" }[point.source] || "Selected location";
     popupContent.textContent = `${sourceLabel}: ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`;
     fieldMarker = new maplibregl.Marker({ color: "#087967" })
       .setLngLat(coordinates)

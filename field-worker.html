@@ -9,11 +9,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Reads optional GPS/time tags from the selected photo locally in the browser. -->
   <script defer src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
+  <!-- Reads printed address and coordinate labels locally in the browser. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script defer src="supabase-client.js"></script>
   <script defer src="dashboard-auth.js"></script>
   <script defer src="address-config.js"></script>
-  <script defer src="field-observations.js?v=location-only-1"></script>
-  <script type="module" src="map-view.js?v=location-only-1"></script>
+  <script defer src="field-observations.js?v=photo-label-1"></script>
+  <script type="module" src="map-view.js?v=photo-label-1"></script>
 </head>
 <body class="auth-checking" data-required-role="field_worker">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -49,7 +51,8 @@
               </div>
               <div id="field-location-map" class="gis-map" role="region" aria-label="Map preview of the selected observation location"></div></div></div>
           <label for="field-notes">Field notes<textarea id="field-notes" name="notes" rows="4" required maxlength="3000" placeholder="Describe what you observed, when, and any visible impact."></textarea></label>
-          <label for="field-photo">Site photo (optional)<input id="field-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-help">You can submit without a photo. If you attach one, it is stored privately for the Planner team; GPS tags are optional.</span></label>
+          <label for="field-photo">Site photo (optional)<input id="field-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-help">You can submit without a photo. If the photo has a printed GPS Map Camera address or coordinates, you can read them below; check the result before submitting.</span></label>
+          <div class="photo-location-reader"><button id="read-photo-location" class="button button-outline" type="button" disabled>Read address and coordinates from photo</button><p id="photo-location-read-result" class="form-help" role="status" aria-live="polite">Choose a photo with a printed location label, then press the button. The image is read in this browser.</p></div>
           <button id="submit-observation" class="button button-primary" type="submit" disabled>Select a location before submitting</button>
           <p id="field-message" class="project-message" role="status" aria-live="polite"></p>
         </form>
