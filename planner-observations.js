@@ -2,7 +2,151 @@
 const reviewClient = window.watershedSupabase;
 const reviewQueue = document.querySelector("#field-review-queue");
 const reviewCount = document.querySelector("#review-count");
+const reviewCountDetail = document.querySelector("#review-count-detail");
+let allPlannerRecords = [];
+let selectedPlannerArea = null;
+let plannerReviewerId = null;
+let reviewRenderSequence = 0;
+let expandedReviewDetails = null;
+let expandedReviewToggle = null;
 
+function pointOnRingSegment(point, start, end) {
+  const cross = (point[1] - start[1]) * (end[0] - start[0]) - (point[0] - start[0]) * (end[1] - start[1]);
+  if (Math.abs(cross) > 1e-9) return false;
+  const dot = (point[0] - start[0]) * (end[0] - start[0]) + (point[1] - start[1]) * (end[1] - start[1]);
+  if (dot < -1e-9) return false;
+  const lengthSquared = (end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2;
+  return dot <= lengthSquared + 1e-9;
+}
+
+function pointInRing(point, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const a = ring[i];
+    const b = ring[j];
+    if (pointOnRingSegment(point, a, b)) return true;
+    const crosses = ((a[1] > point[1]) !== (b[1] > point[1]))
+      && point[0] < ((b[0] - a[0]) * (point[1] - a[1])) / (b[1] - a[1]) + a[0];
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygon(point, rings) {
+  if (!Array.isArray(rings) || !rings.length || !pointInRing(point, rings[0])) return false;
+  return !rings.slice(1).some((hole) => pointInRing(point, hole));
+}
+
+function pointInSelectedArea(record, area) {
+  const longitude = Number(record.longitude);
+  const latitude = Number(record.latitude);
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude) || Math.abs(longitude) > 180 || Math.abs(latitude) > 90) return false;
+
+  // Approximate place circles are checked by distance, not by polygon rendering math.
+  if (Number.isFinite(Number(area?.radiusKm)) && Number.isFinite(Number(area?.center?.latitude)) && Number.isFinite(Number(area?.center?.longitude))) {
+    const radians = (degrees) => degrees * Math.PI / 180;
+    const lat1 = radians(Number(area.center.latitude));
+    const lat2 = radians(latitude);
+    const deltaLat = lat2 - lat1;
+    const deltaLon = radians(longitude - Number(area.center.longitude));
+    const haversine = Math.sin(deltaLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
+    const distanceKm = 6371.0088 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+    return distanceKm <= Number(area.radiusKm);
+  }
+
+  const geometry = area?.feature?.geometry;
+  const point = [longitude, latitude];
+  if (geometry?.type === "Polygon") return pointInPolygon(point, geometry.coordinates);
+  if (geometry?.type === "MultiPolygon") return geometry.coordinates.some((polygon) => pointInPolygon(point, polygon));
+  return false;
+}
+
+function renderScopedQueue(records) {
+  const renderId = ++reviewRenderSequence;
+  expandedReviewDetails = null;
+  expandedReviewToggle = null;
+  if (!selectedPlannerArea) {
+    reviewCount.textContent = "—";
+    reviewCountDetail.textContent = "Choose an area to see submissions awaiting review.";
+    reviewQueue.replaceChildren(reviewElement("div", "Choose an area above to see its field submissions. No records from other areas are shown.", "empty-state"));
+    window.watershedPlannerAreaRecords = [];
+    window.dispatchEvent(new CustomEvent("watershed:planner-area-data", { detail: { area: null, records: [] } }));
+    return;
+  }
+
+  const scopedRecords = records.filter((record) => pointInSelectedArea(record, selectedPlannerArea));
+  window.watershedPlannerAreaRecords = scopedRecords;
+  window.dispatchEvent(new CustomEvent("watershed:planner-area-data", { detail: { area: selectedPlannerArea, records: scopedRecords } }));
+  const pending = scopedRecords.filter((row) => row.status === "submitted" || row.status === "under_review").length;
+  reviewCount.textContent = String(pending);
+  reviewCountDetail.textContent = `Awaiting review within ${selectedPlannerArea.name}.`;
+  reviewQueue.replaceChildren();
+  if (!scopedRecords.length) {
+    reviewQueue.append(reviewElement("div", `No geotagged field submissions are inside ${selectedPlannerArea.name}. Records without coordinates cannot be assigned to this area.`, "empty-state"));
+    return;
+  }
+  if (!plannerReviewerId) {
+    reviewQueue.append(reviewElement("div", "Your Planner role could not be confirmed. Sign in again and refresh the page.", "field-error"));
+    return;
+  }
+  if (renderId !== reviewRenderSequence) return;
+  reviewQueue.replaceChildren(...scopedRecords.map((record) => renderReviewFile(record, plannerReviewerId)));
+}
+
+function renderReviewFile(record, userId) {
+  const file = document.createElement("article");
+  file.className = "field-observation-file";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "field-observation-file-toggle";
+  toggle.setAttribute("aria-expanded", "false");
+  const summary = document.createElement("span");
+  summary.className = "field-observation-file-summary";
+  const titleText = String(record.observation_type || "general").replaceAll("_", " ");
+  const title = reviewElement("strong", titleText.charAt(0).toUpperCase() + titleText.slice(1));
+  const place = reviewElement("span", record.landmark || "Location label not recorded");
+  const observed = record.observed_at ? new Date(record.observed_at).toLocaleString() : "Date not recorded";
+  const severity = { not_assessed: "Not assessed", low: "Low", medium: "Medium", high: "High" }[record.severity] || "Not recorded";
+  const meta = reviewElement("span", `${observed} · ${severity}`);
+  summary.append(title, place, meta);
+  const status = reviewElement("span", String(record.status || "submitted").replaceAll("_", " "), "project-stage");
+  const chevron = reviewElement("span", "⌄", "field-observation-file-chevron");
+  chevron.setAttribute("aria-hidden", "true");
+  toggle.append(summary, status, chevron);
+  const details = document.createElement("div");
+  details.className = "field-observation-file-details";
+  details.hidden = true;
+  toggle.addEventListener("click", async () => {
+    if (!details.hidden) {
+      details.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      file.classList.remove("is-open");
+      expandedReviewDetails = null;
+      expandedReviewToggle = null;
+      return;
+    }
+    if (expandedReviewDetails && expandedReviewDetails !== details) {
+      expandedReviewDetails.hidden = true;
+      expandedReviewToggle?.setAttribute("aria-expanded", "false");
+      expandedReviewToggle?.closest(".field-observation-file")?.classList.remove("is-open");
+    }
+    expandedReviewDetails = details;
+    expandedReviewToggle = toggle;
+    details.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    file.classList.add("is-open");
+    if (details.dataset.loaded === "true" || details.dataset.loading === "true") return;
+    details.dataset.loading = "true";
+    details.append(reviewElement("p", "Opening photo and report details…", "empty-state compact-empty"));
+    const detailCard = await renderReviewRecord(record, userId);
+    if (!file.isConnected) return;
+    details.replaceChildren(detailCard);
+    details.dataset.loaded = "true";
+    details.dataset.loading = "false";
+  });
+  file.append(toggle, details);
+  return file;
+}
 function reviewElement(tag, text, className = "") {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -103,6 +247,7 @@ async function loadReviewQueue() {
   if (!session) return;
   const { data: profile, error: profileError } = await reviewClient.from("profiles").select("role").eq("user_id", session.user.id).maybeSingle();
   if (profileError || profile?.role !== "planner") return;
+  plannerReviewerId = session.user.id;
 
   reviewQueue.replaceChildren(reviewElement("div", "Loading field submissions…", "empty-state"));
   const { data, error } = await reviewClient.rpc("planner_field_observations_v2");
@@ -111,17 +256,15 @@ async function loadReviewQueue() {
     return;
   }
 
-  const records = data || [];
-  window.watershedPlannerRecords = records;
-  window.dispatchEvent(new CustomEvent("watershed:planner-records", { detail: records }));
-  reviewCount.textContent = String(records.filter((row) => row.status === "submitted" || row.status === "under_review").length);
-  reviewQueue.replaceChildren();
-  if (!records.length) {
-    reviewQueue.append(reviewElement("div", "No field observations have been submitted yet. After a Field worker sends one, it will appear here.", "empty-state"));
-    return;
-  }
-  for (const record of records) reviewQueue.append(await renderReviewRecord(record, session.user.id));
+  allPlannerRecords = data || [];
+  window.watershedPlannerRecords = allPlannerRecords;
+  window.dispatchEvent(new CustomEvent("watershed:planner-records", { detail: allPlannerRecords }));
+  renderScopedQueue(allPlannerRecords);
 }
 
+window.addEventListener("watershed:planner-area-selected", (event) => {
+  selectedPlannerArea = event.detail || null;
+  renderScopedQueue(allPlannerRecords);
+});
 document.querySelector("#refresh-review-queue").addEventListener("click", loadReviewQueue);
 loadReviewQueue();

@@ -368,28 +368,46 @@ if (maplibregl) {
     };
   }
 
+  let selectedPlannerAreaForMap = null;
+
+  function extendBoundsWithCoordinates(bounds, coordinates) {
+    if (!Array.isArray(coordinates)) return;
+    if (coordinates.length >= 2 && Number.isFinite(Number(coordinates[0])) && Number.isFinite(Number(coordinates[1]))) {
+      bounds.extend([Number(coordinates[0]), Number(coordinates[1])]);
+      return;
+    }
+    for (const child of coordinates) extendBoundsWithCoordinates(bounds, child);
+  }
+
   function updatePlannerMap(records) {
     if (!plannerMap) return;
-    const geojson = plannerGeoJSON(records || []);
-    const source = plannerMap.getSource("field-observation-points");
-    if (!source) {
-      // Wait until the basemap style is ready before adding the private Supabase point layer.
+    const pointsSource = plannerMap.getSource("field-observation-points");
+    const boundarySource = plannerMap.getSource("planner-selected-area");
+    if (!pointsSource || !boundarySource) {
       plannerMap.once("load", () => updatePlannerMap(records));
       return;
     }
-    source.setData(geojson);
-    if (!geojson.features.length) {
-      setMessage(plannerMessage, "Map ready. No field observation locations are available yet.");
+    if (!selectedPlannerAreaForMap?.feature?.geometry) {
+      pointsSource.setData(emptyFeatureCollection());
+      boundarySource.setData(emptyFeatureCollection());
+      setMessage(plannerMessage, "Select an area above to see only its field locations.");
       return;
     }
+    const boundary = selectedPlannerAreaForMap.feature;
+    boundarySource.setData({ type: "FeatureCollection", features: [boundary] });
+    const geojson = plannerGeoJSON(records || []);
+    pointsSource.setData(geojson);
     const bounds = new maplibregl.LngLatBounds();
+    extendBoundsWithCoordinates(bounds, boundary.geometry.coordinates);
     for (const feature of geojson.features) bounds.extend(feature.geometry.coordinates);
-    plannerMap.fitBounds(bounds, { padding: 64, maxZoom: 15, duration: 600 });
-    setMessage(plannerMessage, `${geojson.features.length} field location${geojson.features.length === 1 ? "" : "s"} shown. Overlapping points are clustered.`);
+    if (!bounds.isEmpty()) plannerMap.fitBounds(bounds, { padding: 64, maxZoom: 15, duration: 600 });
+    setMessage(plannerMessage, `${geojson.features.length} field location${geojson.features.length === 1 ? "" : "s"} inside ${selectedPlannerAreaForMap.name}. Points are clustered. Boundary note: ${selectedPlannerAreaForMap.geometryAccuracy || "verify the selected boundary"}.`);
   }
-
   function addPlannerLayers() {
     if (!plannerMap || plannerMap.getSource("field-observation-points")) return;
+    plannerMap.addSource("planner-selected-area", { type: "geojson", data: emptyFeatureCollection() });
+    plannerMap.addLayer({ id: "planner-area-fill", type: "fill", source: "planner-selected-area", paint: { "fill-color": "#0b8874", "fill-opacity": 0.10 } });
+    plannerMap.addLayer({ id: "planner-area-outline", type: "line", source: "planner-selected-area", paint: { "line-color": "#087967", "line-width": 3, "line-dasharray": [2, 1] } });
     plannerMap.addSource("field-observation-points", {
       type: "geojson",
       data: emptyFeatureCollection(),
@@ -447,11 +465,19 @@ if (maplibregl) {
       plannerMap.on("mouseenter", layerId, () => { plannerMap.getCanvas().style.cursor = "pointer"; });
       plannerMap.on("mouseleave", layerId, () => { plannerMap.getCanvas().style.cursor = ""; });
     }
-    updatePlannerMap(window.watershedPlannerRecords || []);
+    selectedPlannerAreaForMap = window.watershedSelectedPlannerArea || null;
+    updatePlannerMap(window.watershedPlannerAreaRecords || []);
   }
 
   if (plannerMap) {
     plannerMap.on("load", addPlannerLayers);
-    window.addEventListener("watershed:planner-records", (event) => updatePlannerMap(event.detail || []));
+    window.addEventListener("watershed:planner-area-selected", (event) => {
+      selectedPlannerAreaForMap = event.detail || null;
+      updatePlannerMap(window.watershedPlannerAreaRecords || []);
+    });
+    window.addEventListener("watershed:planner-area-data", (event) => {
+      selectedPlannerAreaForMap = event.detail?.area || null;
+      updatePlannerMap(event.detail?.records || []);
+    });
   }
 }

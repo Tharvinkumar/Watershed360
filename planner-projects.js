@@ -7,7 +7,41 @@ const saveProjectButton = document.querySelector("#save-project-button");
 const toggleProjectFormButton = document.querySelector("#toggle-project-form");
 const projectCount = document.querySelector("#project-count");
 const projectCountDetail = document.querySelector("#project-count-detail");
+const projectScopeArea = document.querySelector("#project-scope-area");
+const projectScopeEvidence = document.querySelector("#project-scope-evidence");
 
+function refreshProjectScope() {
+  const area = window.watershedSelectedPlannerArea;
+  const records = window.watershedPlannerAreaRecords || [];
+  const regionInput = document.querySelector("#project-region");
+  if (!area) {
+    projectScopeArea.textContent = "Choose a village, town, taluk, or district above";
+    projectScopeEvidence.textContent = "The project needs a selected area so field reports can be matched by their GPS coordinates.";
+    if (regionInput) regionInput.value = "";
+    return;
+  }
+  projectScopeArea.textContent = `${area.name} · ${area.type.replaceAll("_", " ")}`;
+  const photoCount = records.filter((record) => Boolean(record.photo_path)).length;
+  projectScopeEvidence.textContent = `${records.length} field report${records.length === 1 ? "" : "s"} match this area, including ${photoCount} private photo${photoCount === 1 ? "" : "s"}. Unassigned reports will link to this project; reports already assigned elsewhere will stay with their current project.`;
+  if (regionInput) regionInput.value = area.name;
+}
+
+function selectedGeometryWkt(area) {
+  const geometry = area?.feature?.geometry;
+  const polygons = geometry?.type === "Polygon" ? [geometry.coordinates]
+    : geometry?.type === "MultiPolygon" ? geometry.coordinates : null;
+  if (!polygons?.length) throw new Error("The selected area does not contain a usable boundary.");
+  const polygonText = polygons.map((rings) => `(${rings.map((ring) => {
+    if (!Array.isArray(ring) || ring.length < 4) throw new Error("The selected area boundary is incomplete.");
+    return `(${ring.map((coordinate) => {
+      const longitude = Number(coordinate[0]);
+      const latitude = Number(coordinate[1]);
+      if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new Error("The selected area has invalid coordinates.");
+      return `${longitude} ${latitude}`;
+    }).join(", ")})`;
+  }).join(", ")})`).join(", ");
+  return `SRID=4326;MULTIPOLYGON(${polygonText})`;
+}
 function showProjectMessage(text, state = "info") {
   projectMessage.textContent = text;
   projectMessage.dataset.state = state;
@@ -48,10 +82,15 @@ function renderProject(project) {
 
   if (project.summary) card.append(makeTextElement("p", "planner-project-summary", project.summary));
 
-  const details = [project.watershed_name, project.region, project.project_type, project.status]
+  const details = [project.watershed_name, project.region, project.planning_area_type, project.project_type, project.status]
     .filter(Boolean)
     .join(" · ");
   if (details) card.append(makeTextElement("p", "planner-project-meta", details));
+  if (project.planning_area_accuracy) card.append(makeTextElement("p", "planner-project-meta", `Area detail: ${project.planning_area_accuracy}`));
+  if (project.planning_data_sources?.length) {
+    const sourceLabels = { dams_reservoirs: "Dams/reservoirs", rainfall: "Rainfall", elevation_drainage: "Elevation/drainage", land_cover: "Land cover/satellite" };
+    card.append(makeTextElement("p", "planner-project-meta", `Data to connect: ${project.planning_data_sources.map((source) => sourceLabels[source] || source).join(", ")} · not downloaded yet`));
+  }
 
   const actions = document.createElement("div");
   actions.className = "planner-project-actions";
@@ -74,6 +113,8 @@ function renderProject(project) {
 }
 
 function renderProjects(projects) {
+  window.watershedPlannerProjects = projects;
+  window.dispatchEvent(new CustomEvent("watershed:planner-projects", { detail: projects }));
   projectList.replaceChildren();
   projectCount.textContent = String(projects.length);
   const published = projects.filter((project) => project.is_published && project.approved_for_public).length;
@@ -102,7 +143,7 @@ async function loadProjects() {
 
   const { data, error } = await plannerClient
     .from("watershed_projects")
-    .select("id, name, summary, watershed_name, region, project_type, status, approved_for_public, approved_by, approved_at, is_published, published_at, created_at")
+    .select("id, name, summary, watershed_name, region, planning_area_type, planning_area_accuracy, planning_data_sources, project_type, status, approved_for_public, approved_by, approved_at, is_published, published_at, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -153,11 +194,28 @@ async function saveProject(event) {
   event.preventDefault();
   if (!projectForm.reportValidity()) return;
 
+  const area = window.watershedSelectedPlannerArea;
+  if (!area?.feature?.geometry) {
+    showProjectMessage("Choose a district, taluk, town, or village above before saving. This connects the draft to the matching field reports.", "error");
+    document.querySelector("#planning-area-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   const formData = new FormData(projectForm);
+  let boundary;
+  try {
+    boundary = selectedGeometryWkt(area);
+  } catch (error) {
+    showProjectMessage(error.message, "error");
+    return;
+  }
   const newProject = {
     name: formData.get("name").trim(),
     watershed_name: formData.get("watershed_name").trim(),
-    region: formData.get("region").trim(),
+    region: area.name,
+    planning_area_type: area.type,
+    planning_area_accuracy: area.geometryAccuracy || "boundary detail not provided",
+    planning_data_sources: formData.getAll("planning_data_sources"),
+    boundary,
     project_type: formData.get("project_type").trim(),
     summary: formData.get("summary").trim(),
     status: formData.get("status"),
@@ -170,14 +228,50 @@ async function saveProject(event) {
   saveProjectButton.textContent = "Saving draft…";
   showProjectMessage("Saving the project to Supabase…");
 
-  const { error } = await plannerClient.from("watershed_projects").insert(newProject);
+  const { data: project, error } = await plannerClient.from("watershed_projects").insert(newProject).select("id").single();
   if (error) {
     showProjectMessage(`Could not save the project: ${error.message}`, "error");
   } else {
+    const matchingRecords = window.watershedPlannerAreaRecords || [];
+    const matchingIds = [...new Set(matchingRecords.map((record) => record.id).filter(Boolean))];
+    let linkMessage = "No matching field reports were available to link.";
+    if (matchingIds.length) {
+      let linkedCount = 0;
+      let unassignedCount = 0;
+      let linkError = null;
+      for (let offset = 0; offset < matchingIds.length; offset += 100) {
+        const idBatch = matchingIds.slice(offset, offset + 100);
+        const { data: currentLinks, error: lookupError } = await plannerClient
+          .from("field_observations")
+          .select("id, project_id")
+          .in("id", idBatch);
+        if (lookupError) { linkError = lookupError; break; }
+        const unassignedIds = (currentLinks || []).filter((record) => !record.project_id).map((record) => record.id);
+        unassignedCount += unassignedIds.length;
+        if (!unassignedIds.length) continue;
+        const { data: linked, error: updateError } = await plannerClient
+          .from("field_observations")
+          .update({ project_id: project.id })
+          .in("id", unassignedIds)
+          .is("project_id", null)
+          .select("id");
+        if (updateError) { linkError = updateError; break; }
+        linkedCount += linked?.length || 0;
+      }
+      linkMessage = linkError
+        ? `The project was saved, but field-report linking stopped after ${linkedCount} reports: ${linkError.message}`
+        : linkedCount
+          ? `${linkedCount} unassigned field report${linkedCount === 1 ? "" : "s"} linked to the project.`
+          : unassignedCount === 0
+            ? "Matching reports were already linked to another project, so they were left there."
+            : "No reports were linked. Refresh the area and try again.";
+    }
     projectForm.reset();
+    refreshProjectScope();
     projectForm.hidden = true;
     toggleProjectFormButton.setAttribute("aria-expanded", "false");
-    showProjectMessage("Project saved as a private draft. Review it before approving or publishing.", "success");
+    const linkFailed = linkMessage.startsWith("The project was saved, but") || linkMessage.startsWith("No reports were linked");
+    showProjectMessage(`Project saved as a private draft. ${linkMessage} Requested dataset layers are saved as a checklist only; they are not downloaded yet.`, linkFailed ? "error" : "success");
     await loadProjects();
   }
 
@@ -186,6 +280,7 @@ async function saveProject(event) {
 }
 
 function openProjectForm() {
+  refreshProjectScope();
   projectForm.hidden = false;
   toggleProjectFormButton.setAttribute("aria-expanded", "true");
   document.querySelector("#project-name").focus();
@@ -218,9 +313,13 @@ toggleProjectFormButton.addEventListener("click", () => {
 });
 document.querySelector("#cancel-project-button").addEventListener("click", () => {
   projectForm.reset();
+  refreshProjectScope();
   projectForm.hidden = true;
   toggleProjectFormButton.setAttribute("aria-expanded", "false");
 });
 document.querySelectorAll("[data-open-project-form]").forEach((button) => button.addEventListener("click", openProjectForm));
 
+window.addEventListener("watershed:planner-area-selected", refreshProjectScope);
+window.addEventListener("watershed:planner-area-data", refreshProjectScope);
+refreshProjectScope();
 startPlannerProjects();
