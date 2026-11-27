@@ -164,17 +164,43 @@ function renderApproximateChoices(place, type, requestId) {
     return;
   }
   const placeName = place.properties.name || place.properties.address_line1 || "Selected place";
+  const areaName = areaTypeLabel(type).toLowerCase();
   areaResults.replaceChildren();
-  areaResults.append(areaText("p", `Geoapify found “${placeName}” but no matching village boundary. You can use a clearly marked nearby radius for a pilot, or search with the taluk/district name. A radius is approximate and is not the official village boundary.`, "area-results-label"));
-  for (const radiusKm of [2, 5, 10]) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "area-result-option";
-    button.append(areaText("strong", `Use approximate ${radiusKm} km radius`), areaText("span", `Centered on ${placeName} · not an official boundary`));
-    button.addEventListener("click", () => applyApproximateArea(place, type, radiusKm, requestId));
-    areaResults.append(button);
-  }
-  sayAreaMessage(`No mapped village boundary was returned for ${placeName}. Choose an approximate radius or search for its taluk/district.`, "error");
+  areaResults.append(areaText("p", `No official ${areaName} boundary was returned for “${placeName}”. You may use a planner-chosen radius instead. This approximate circle can include nearby places; check the map before planning.`, "area-results-label"));
+
+  const radiusPanel = document.createElement("div");
+  radiusPanel.className = "area-radius-control";
+  const radiusLabel = document.createElement("label");
+  radiusLabel.htmlFor = "planning-area-radius-km";
+  radiusLabel.textContent = "Approximate radius (1–15 km)";
+  const radiusInput = document.createElement("input");
+  radiusInput.id = "planning-area-radius-km";
+  radiusInput.type = "number";
+  radiusInput.min = "1";
+  radiusInput.max = "15";
+  radiusInput.step = "1";
+  radiusInput.value = "10";
+  radiusInput.inputMode = "numeric";
+  radiusInput.setAttribute("aria-describedby", "planning-area-radius-help");
+  const radiusHelp = areaText("p", `The circle will be centered on ${placeName}. A 15 km radius reaches 15 km in each direction; it is not an official boundary.`, "area-radius-help");
+  radiusHelp.id = "planning-area-radius-help";
+  const useRadiusButton = document.createElement("button");
+  useRadiusButton.type = "button";
+  useRadiusButton.className = "button button-primary";
+  useRadiusButton.textContent = "Use approximate radius";
+  useRadiusButton.addEventListener("click", () => {
+    const radiusKm = Number(radiusInput.value);
+    if (!Number.isInteger(radiusKm) || radiusKm < 1 || radiusKm > 15) {
+      sayAreaMessage("Enter a whole-number radius from 1 to 15 km.", "error");
+      radiusInput.focus();
+      return;
+    }
+    applyApproximateArea(place, type, radiusKm, requestId);
+  });
+  radiusLabel.append(radiusInput);
+  radiusPanel.append(radiusLabel, radiusHelp, useRadiusButton);
+  areaResults.append(radiusPanel);
+  sayAreaMessage(`No mapped ${areaName} boundary was returned for ${placeName}. Enter an approximate radius from 1 to 15 km, or search for a larger administrative area.`, "error");
 }
 
 function makeRadiusFeature(place, radiusKm) {
@@ -198,6 +224,10 @@ function makeRadiusFeature(place, radiusKm) {
 
 function applyApproximateArea(place, type, radiusKm, requestId) {
   if (requestId !== searchSequence) return;
+  if (!Number.isInteger(radiusKm) || radiusKm < 1 || radiusKm > 15 || type === "district" || type === "taluk") {
+    sayAreaMessage("Approximate circles are available only for villages or towns/cities, with a radius from 1 to 15 km.", "error");
+    return;
+  }
   const feature = makeRadiusFeature(place, radiusKm);
   if (!feature) {
     sayAreaMessage("This place result did not include usable coordinates, so I could not draw an approximate radius.", "error");
