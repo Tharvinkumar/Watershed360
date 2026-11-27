@@ -11,11 +11,18 @@ let expandedReviewDetails = null;
 let expandedReviewToggle = null;
 
 function pointOnRingSegment(point, start, end) {
-  const cross = (point[1] - start[1]) * (end[0] - start[0]) - (point[0] - start[0]) * (end[1] - start[1]);
+  const segmentX = end[0] - start[0];
+  const segmentY = end[1] - start[1];
+  const lengthSquared = segmentX ** 2 + segmentY ** 2;
+  // GeoJSON rings repeat the first coordinate at the end. That creates a
+  // zero-length closing segment, which must only match the repeated vertex.
+  if (lengthSquared <= 1e-18) {
+    return Math.hypot(point[0] - start[0], point[1] - start[1]) <= 1e-9;
+  }
+  const cross = (point[1] - start[1]) * segmentX - (point[0] - start[0]) * segmentY;
   if (Math.abs(cross) > 1e-9) return false;
-  const dot = (point[0] - start[0]) * (end[0] - start[0]) + (point[1] - start[1]) * (end[1] - start[1]);
+  const dot = (point[0] - start[0]) * segmentX + (point[1] - start[1]) * segmentY;
   if (dot < -1e-9) return false;
-  const lengthSquared = (end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2;
   return dot <= lengthSquared + 1e-9;
 }
 

@@ -131,12 +131,38 @@ function polygonFeatures(featureCollection) {
   return (featureCollection?.features || []).filter((feature) => ["Polygon", "MultiPolygon"].includes(feature?.geometry?.type));
 }
 
-function matchingPolygonFeatures(featureCollection, expectedName) {
+function expectedIndiaAdminLevel(type) {
+  // Tamil Nadu administrative boundaries in OpenStreetMap use level 5 for
+  // districts and level 6 for taluks. Do not substitute a city or radius.
+  return ({ district: "5", taluk: "6" })[type] || "";
+}
+
+function featureAdminLevel(feature) {
+  const value = feature?.properties?.datasource?.raw?.admin_level ?? feature?.properties?.admin_level;
+  return value == null ? "" : String(value).trim();
+}
+
+function matchingPolygonFeatures(featureCollection, expectedName, type) {
   const expected = normalizedPlaceName(expectedName);
-  return polygonFeatures(featureCollection).filter((feature) => normalizedPlaceName(boundaryName(feature)) === expected);
+  const sameName = polygonFeatures(featureCollection).filter((feature) => normalizedPlaceName(boundaryName(feature)) === expected);
+  const requiredLevel = expectedIndiaAdminLevel(type);
+  return requiredLevel ? sameName.filter((feature) => featureAdminLevel(feature) === requiredLevel) : sameName;
+}
+
+function renderBoundaryLevelMismatch(features, place, type) {
+  const foundLevels = [...new Set(features.map(featureAdminLevel).filter(Boolean))];
+  const found = foundLevels.length ? ` Geoapify returned level${foundLevels.length === 1 ? "" : "s"} ${foundLevels.join(", ")}.` : " Geoapify did not provide an administrative level.";
+  const expected = type === "district" ? "Districts in Tamil Nadu use OpenStreetMap admin level 5" : "Taluks in Tamil Nadu use OpenStreetMap admin level 6";
+  areaResults.replaceChildren(areaText("p", `I found “${place.properties.name || place.properties.formatted}”, but not a verified ${areaTypeLabel(type).toLowerCase()} boundary. ${expected}; I will not show records using a different boundary.${found}`, "field-error"));
+  sayAreaMessage(`No verified ${areaTypeLabel(type).toLowerCase()} boundary was found. Try a fuller name or choose a matching result.`, "error");
 }
 
 function renderApproximateChoices(place, type, requestId) {
+  if (type === "district" || type === "taluk") {
+    areaResults.replaceChildren(areaText("p", `No official ${areaTypeLabel(type).toLowerCase()} boundary was returned for “${place.properties.name || place.properties.formatted}”. A radius could include other areas, so it cannot be used for this scope. Try a fuller name or another matching search result.`, "field-error"));
+    sayAreaMessage(`No verified ${areaTypeLabel(type).toLowerCase()} boundary was found. The area filter remains empty.`, "error");
+    return;
+  }
   const placeName = place.properties.name || place.properties.address_line1 || "Selected place";
   areaResults.replaceChildren();
   areaResults.append(areaText("p", `Geoapify found “${placeName}” but no matching village boundary. You can use a clearly marked nearby radius for a pilot, or search with the taluk/district name. A radius is approximate and is not the official village boundary.`, "area-results-label"));
@@ -221,9 +247,12 @@ async function loadPlaceBoundary(place, requestId) {
     const featureCollection = await response.json();
     if (requestId !== searchSequence) return;
     const expectedName = place.properties.name || place.properties.address_line1 || "";
-    const features = matchingPolygonFeatures(featureCollection, expectedName);
-    if (features.length) renderBoundaryCandidates(features, place, areaLevelInput.value, requestId);
-    else renderApproximateChoices(place, areaLevelInput.value, requestId);
+    const sameNameFeatures = polygonFeatures(featureCollection).filter((feature) => normalizedPlaceName(boundaryName(feature)) === normalizedPlaceName(expectedName));
+    const type = areaLevelInput.value;
+    const features = matchingPolygonFeatures(featureCollection, expectedName, type);
+    if (features.length) renderBoundaryCandidates(features, place, type, requestId);
+    else if (sameNameFeatures.length && expectedIndiaAdminLevel(type)) renderBoundaryLevelMismatch(sameNameFeatures, place, type);
+    else renderApproximateChoices(place, type, requestId);
   } catch (error) {
     if (requestId === searchSequence) sayAreaMessage(`Could not load the boundary: ${error.message}`, "error");
   }
@@ -231,6 +260,11 @@ async function loadPlaceBoundary(place, requestId) {
 
 function applyAreaBoundary(feature, place, type, requestId) {
   if (requestId !== searchSequence) return;
+  const requiredLevel = expectedIndiaAdminLevel(type);
+  if (requiredLevel && featureAdminLevel(feature) !== requiredLevel) {
+    sayAreaMessage(`This boundary is not a verified ${areaTypeLabel(type).toLowerCase()} boundary. Choose the correct boundary level before showing records.`, "error");
+    return;
+  }
   activateArea({
     name: boundaryName(feature),
     type,
@@ -245,13 +279,15 @@ function activateArea(area) {
   activeArea = area;
   window.watershedSelectedPlannerArea = area;
   selectedAreaName.textContent = area.name;
+  const level = area.feature ? featureAdminLevel(area.feature) : "";
+  const levelLabel = level ? ` · OpenStreetMap admin level ${level}` : "";
   const detail = area.radiusKm
     ? `${areaTypeLabel(area.type)} · Approximate ${area.radiusKm} km radius around the selected place; not an official village boundary.`
-    : `${areaTypeLabel(area.type)} · Boundary generalized to about 1 km; check records near its edge.`;
+    : `${areaTypeLabel(area.type)}${levelLabel} · Boundary generalized to about 1 km; check records near its edge.`;
   selectedAreaDetails.textContent = detail;
   selectedAreaCard.hidden = false;
   areaStatus.textContent = area.name;
-  areaStatusDetail.textContent = area.radiusKm ? `Approximate ${area.radiusKm} km radius selected; verify this area before planning.` : `${areaTypeLabel(area.type)} boundary selected; records are filtered by saved coordinates.`;
+  areaStatusDetail.textContent = area.radiusKm ? `Approximate ${area.radiusKm} km radius selected; verify this area before planning.` : `${areaTypeLabel(area.type)}${levelLabel} boundary selected; records are filtered by saved coordinates.`;
   areaResults.replaceChildren();
   sayAreaMessage(area.radiusKm ? `Approximate ${area.radiusKm} km area around ${area.name} selected. Check that the circle covers the intended site.` : `Area set to ${area.name}. The map and field review list are now limited to points inside this boundary.`, area.radiusKm ? "info" : "success");
   boundaryDataStatus.textContent = area.radiusKm ? `Approximate ${area.radiusKm} km radius · not official` : "Loaded · generalized about 1 km";
