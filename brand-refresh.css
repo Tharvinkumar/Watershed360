@@ -346,6 +346,9 @@ main[hidden] { display: none; }
 .plan-generator-controls { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: end; gap: 12px; padding: 18px; }
 .plan-generator-controls label { display: grid; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 650; }
 .plan-generator-controls select { min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: #f8faf8; color: var(--ink); font: inherit; }
+.plan-generator-controls textarea { width: 100%; min-height: 88px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font: inherit; resize: vertical; }
+.plan-generator-controls .plan-problem-label { grid-column: 1 / -1; }
+@media (max-width: 600px) { .plan-generator-controls .plan-problem-label { grid-column: auto; } }
 .plan-generator-controls > .map-message { grid-column: 1 / -1; }
 .plan-outline { margin: 0 18px 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #f8faf8; }
 .plan-outline pre { margin: 0; color: var(--ink); font: inherit; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -394,7 +397,7 @@ main[hidden] { display: none; }
 .selected-area-card > div { display: grid; gap: 4px; }
 .selected-area-card strong { color: var(--ink); font-size: 18px; }
 .selected-area-card p { margin: 0; color: #536d65; font-size: 13px; }
-.dataset-source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px; }
+.dataset-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px; }
 .dataset-source-card { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
 .dataset-source-card strong { color: var(--ink); }
 .dataset-source-card p { margin: 0; color: #536d65; font-size: 13px; line-height: 1.55; }
@@ -432,3 +435,39 @@ main[hidden] { display: none; }
 .field-observation-file-details > .field-observation-card { margin-top: 12px; }
 @media (max-width: 900px) { .planner-columns > article:first-child { display: block; } .planner-gis-map { min-height: 360px; } }
 @media (max-width: 600px) { .field-observation-file-toggle { grid-template-columns: minmax(0, 1fr) auto; } .field-observation-file-toggle > .project-stage { justify-self: start; grid-column: 1; } .field-observation-file-chevron { grid-column: 2; grid-row: 1; } }
+
+.rainfall-preview { border-top: 1px solid var(--line); padding-bottom: 16px; }
+.rainfall-preview-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 16px; padding: 0 18px 14px; align-items: start; }
+.rainfall-chart-wrap { min-width: 0; overflow-x: auto; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfb; }
+.rainfall-chart { display: block; width: 100%; min-width: 520px; height: auto; }
+.rainfall-summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rainfall-summary-table th, .rainfall-summary-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.rainfall-summary-table th { color: var(--ink); background: #f4f8f5; font-size: 12px; }
+.rainfall-summary-table td { color: #36595b; }
+.rainfall-source-note { grid-column: 1 / -1; margin: 0; color: #536d65; font-size: 13px; line-height: 1.55; }
+.rainfall-source-note a { color: #087967; }
+@media (max-width: 760px) { .rainfall-preview-content { grid-template-columns: 1fr; } .rainfall-source-note { grid-column: auto; } }
+
+.rainfall-import-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rainfall-file-label { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.live-rainfall-preview { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfb; overflow-x: auto; }
+.live-rainfall-preview h3 { margin: 0 0 8px; color: var(--ink); font-size: 17px; }
+.live-rainfall-preview > p { margin: 0 0 10px; color: #36595b; }
+.live-rainfall-preview .rainfall-source-note { margin-bottom: 10px; }
+.live-rainfall-preview .rainfall-summary-table { min-width: 440px; }
+.rainfall-year-controls { display: grid; grid-template-columns: minmax(130px, 180px) minmax(130px, 180px) auto auto; gap: 10px; align-items: end; margin-top: 12px; }
+.rainfall-year-controls label { display: grid; gap: 5px; color: var(--ink); font-size: 13px; font-weight: 650; }
+.rainfall-year-controls input { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+.rainfall-year-files { display: grid; gap: 8px; margin-top: 12px; }
+.rainfall-year-card { border: 1px solid var(--line); border-radius: 9px; background: #fbfdfb; overflow: hidden; }
+.rainfall-year-card > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; color: var(--ink); cursor: pointer; }
+.rainfall-year-badge { padding: 4px 9px; border-radius: 999px; background: #edf4f0; color: #36595b; font-size: 12px; font-weight: 650; }
+.rainfall-year-card-body { padding: 0 14px 14px; overflow-x: auto; }
+.rainfall-year-card-body > p { margin: 5px 0 10px; color: #36595b; }
+.rainfall-year-card-body .rainfall-summary-table { min-width: 480px; }
+.rainfall-year-unavailable { color: #a3322d !important; }
+.rainfall-prepared-details { margin-top: 10px; color: #36595b; }
+.rainfall-prepared-details summary { cursor: pointer; font-weight: 650; }
+.rainfall-prepared-details > p { margin: 8px 0; }
+@media (max-width: 760px) { .rainfall-year-controls { grid-template-columns: 1fr 1fr; } }
+.dataset-source-card > a:not(.button) { color: #087967; font-size: 13px; font-weight: 650; text-underline-offset: 3px; }

@@ -25,6 +25,8 @@ Watershed360 is a browser website for watershed planning and monitoring. It cont
 
 Open `index.html` in a browser to review the pages. They deliberately show empty states until real information exists.
 
+To select IMD rainfall by year and load boundary-specific data in the Planner, start the local API server as described in [tools/IMD_LIVE_RAINFALL.md](tools/IMD_LIVE_RAINFALL.md). A static-only server such as `python -m http.server` cannot fetch and clip the IMD grids.
+
 ## User accounts and email
 
 The Citizen dashboard is public and does not ask for an email. Keep private and unapproved records out of the public page. Field workers and Planners use accounts created or invited by an administrator, then sign in with a password. Supabase Auth securely manages passwords; never save passwords in `profiles`, SQL files, or website code. Supabase's protected `profiles` table determines staff dashboard access.

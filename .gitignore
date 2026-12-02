@@ -6,6 +6,10 @@
 # Common frontend build output and installed packages.
 node_modules/
 dist/
+.venv/
+__pycache__/
+data/raw/
+data/processed/
 
 # Local editor and operating-system files.
 .DS_Store

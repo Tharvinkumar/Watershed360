@@ -300,6 +300,10 @@ function applyAreaBoundary(feature, place, type, requestId) {
     type,
     formatted: place.properties.formatted || boundaryName(feature),
     feature,
+    center: {
+      latitude: Number(place.properties?.lat ?? place.geometry?.coordinates?.[1]),
+      longitude: Number(place.properties?.lon ?? place.geometry?.coordinates?.[0]),
+    },
     geometryAccuracy: "generalized about 1 km",
     source: "Geoapify administrative boundaries based on OpenStreetMap data",
   });
